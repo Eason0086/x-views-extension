@@ -1,1 +1,33 @@
-{"action": {"default_icon": "icon128.png", "default_popup": "popup.html"}, "content_scripts": [{"js": ["content.js"], "matches": ["https://x.com/*", "https://twitter.com/*"], "run_at": "document_idle"}], "description": "在 X 帖子下方显示浏览量、流速和互动达标情况", "host_permissions": ["https://api.fxtwitter.com/*"], "icons": {"128": "icon128.png", "16": "icon16.png", "48": "icon48.png"}, "manifest_version": 3, "name": "X 浏览量显示", "permissions": ["storage"], "version": "1.7.4"}
+{
+  "action": {
+    "default_icon": "icon128.png",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "在 X 帖子下方显示浏览量、流速和互动达标情况",
+  "host_permissions": [
+    "https://api.fxtwitter.com/*"
+  ],
+  "icons": {
+    "128": "icon128.png",
+    "16": "icon16.png",
+    "48": "icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "X流量助手",
+  "permissions": [
+    "storage"
+  ],
+  "version": "1.7.4"
+}
