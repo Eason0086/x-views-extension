@@ -29,6 +29,27 @@
     }
     return null;
   }
+  function scoreOf(t){
+    // 满分100：浏览30、评论20、转发15、点赞15、收藏20。
+    // 每项按对数算，涨得快先得分，越往后越难满分，避免大帖子全挤在100分。
+    function part(val,weight,cap){
+      val=Math.max(Number(val)||0,0);
+      return weight*Math.min(1,Math.log10(1+val)/Math.log10(1+cap));
+    }
+    var parts=[
+      ['浏览',part(t.views,30,100000)],
+      ['评论',part(t.replies,20,100)],
+      ['转发',part(t.retweets,15,100)],
+      ['点赞',part(t.likes,15,500)],
+      ['收藏',part(t.bookmarks,20,100)]
+    ];
+    var total=0;
+    parts.forEach(function(p){ total+=p[1]; });
+    return {
+      score:Math.round(total),
+      detail:parts.map(function(p){ return p[0]+Math.round(p[1]); }).join(' + ')
+    };
+  }
   function show(a,t){
     var map=[[['repl','回复'],'💬',t.replies,30],[['retweet','repost','转帖','转发'],'🔁',t.retweets,30],
              [['like','喜欢','点赞'],'❤️',t.likes,100],[['bookmark','书签','收藏'],'🔖',t.bookmarks,30]];
@@ -57,10 +78,16 @@
       if(bm) bar.insertBefore(v, wrapOf(bm));
       else bar.appendChild(v);
     }
-    if(!a.querySelector('.xv-speed')){
+    var sc=scoreOf(t);
+    var speedText=(speed>=1000?'🚀 ':'')+speed+'/小时 · '+sc.score+'分';
+    var speedTitle='帖子评分 '+sc.score+'/100（'+sc.detail+'）';
+    var oldSpeed=a.querySelector('.xv-speed');
+    if(oldSpeed){ oldSpeed.textContent=speedText; oldSpeed.title=speedTitle; }
+    if(!oldSpeed){
       var sp=document.createElement('span');
       sp.className='xv-speed';
-      sp.textContent=(speed>=1000?'🚀 ':'')+speed+'/小时';
+      sp.textContent=speedText;
+      sp.title=speedTitle;
       sp.style.cssText='display:inline-flex;align-items:center;justify-content:center;height:16px;margin-left:6px;padding:0px 5px;border-radius:999px;font-size:11px;line-height:16px;font-weight:700;white-space:nowrap;vertical-align:middle;transform:translateY(2px);background:#eef3ee;color:'+(speed>=1000?'#991b1b':'#00897b')+';';
       var timeEl=a.querySelector('time');
       var anchor=timeEl && timeEl.closest('a');

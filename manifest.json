@@ -15,7 +15,7 @@
       "run_at": "document_idle"
     }
   ],
-  "description": "在 X 帖子下方显示浏览量、流速和互动达标情况",
+  "description": "在 X 帖子下方显示浏览量、流速、帖子评分和互动达标情况",
   "host_permissions": [
     "https://api.fxtwitter.com/*"
   ],
@@ -29,5 +29,5 @@
   "permissions": [
     "storage"
   ],
-  "version": "1.7.4"
+  "version": "1.7.5"
 }
