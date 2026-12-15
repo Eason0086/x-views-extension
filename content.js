@@ -61,7 +61,7 @@
       var sp=document.createElement('span');
       sp.className='xv-speed';
       sp.textContent=(speed>=1000?'🚀 ':'')+speed+'/小时';
-      sp.style.cssText='display:inline-flex;align-items:center;justify-content:center;height:16px;margin-left:6px;padding:0px 5px;border-radius:999px;font-size:11px;line-height:16px;font-weight:700;white-space:nowrap;vertical-align:middle;background:#eef3ee;color:'+(speed>=1000?'#991b1b':'#00897b')+';';
+      sp.style.cssText='display:inline-flex;align-items:center;justify-content:center;height:16px;margin-left:6px;padding:0px 5px;border-radius:999px;font-size:11px;line-height:16px;font-weight:700;white-space:nowrap;vertical-align:middle;transform:translateY(2px);background:#eef3ee;color:'+(speed>=1000?'#991b1b':'#00897b')+';';
       var timeEl=a.querySelector('time');
       var anchor=timeEl && timeEl.closest('a');
       if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(sp, anchor.nextSibling);
@@ -73,23 +73,24 @@
           var fb=document.createElement('span');
           fb.className='xv-follow';
           fb.textContent=txt;
-          fb.style.cssText='display:inline-flex;align-items:center;justify-content:center;height:16px;margin-left:6px;padding:0px 5px;border-radius:999px;font-size:11px;line-height:16px;font-weight:700;white-space:nowrap;vertical-align:middle;background:#eef3ee;color:#991b1b;';
+          fb.style.cssText='display:inline-flex;align-items:center;justify-content:center;height:16px;margin-left:6px;padding:0px 5px;border-radius:999px;font-size:11px;line-height:16px;font-weight:700;white-space:nowrap;vertical-align:middle;transform:translateY(2px);background:#eef3ee;color:'+(txt==='未关注我'?'#00897b':'#991b1b')+';';
           sp.parentNode.insertBefore(fb, sp.nextSibling);
         }
         if(followCache[author]!==undefined) showFollow(followCache[author]);
         else fetch('https://x.com/i/api/1.1/friendships/show.json?source_screen_name='+myHandle()+'&target_screen_name='+author,{
           credentials:'include',
-          headers:{'authorization':'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA','x-twitter-active-user':'yes','x-twitter-auth-type':'OAuth2Session'}
+          headers:{'x-csrf-token':(document.cookie.match(/ct0=([^;]+)/)||[])[1]||'','authorization':'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA','x-twitter-active-user':'yes','x-twitter-auth-type':'OAuth2Session'}
         }).then(function(r){return r.json();}).then(function(j){
           var rel=j && j.relationship;
           var txt='';
           if(rel && rel.source && rel.target){
             if(rel.source.following && rel.target.following) txt='相互关注';
             else if(rel.target.following) txt='对方关注我';
+            else txt='未关注我';
           }
           followCache[author]=txt;
           showFollow(txt);
-        }).catch(function(){ followCache[author]=''; });
+        }).catch(function(){ followCache[author]='接口失败'; showFollow('接口失败'); });
       }
     }
   }
