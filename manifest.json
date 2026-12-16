@@ -19,7 +19,7 @@
       "run_at": "document_idle"
     }
   ],
-  "description": "X 帖子浏览量、流速、评分、热帖榜，Ask AI 写回复、页内翻译、复制 Markdown、常用 emoji",
+  "description": "X 帖子浏览量、流速、评分、热帖榜，Ask AI、翻译、复制 Markdown、蓝V进度看板",
   "host_permissions": [
     "https://api.fxtwitter.com/*",
     "https://api.mymemory.translated.net/*",
@@ -35,5 +35,5 @@
   "permissions": [
     "storage"
   ],
-  "version": "1.9.1"
+  "version": "1.10.0"
 }

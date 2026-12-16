@@ -1,7 +1,7 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
 <style>
-body{width:280px;font-family:sans-serif;background:#000;color:#fff;padding:14px}
+body{width:320px;font-family:sans-serif;background:#000;color:#fff;padding:14px}
 label.row{display:flex;justify-content:space-between;align-items:center;font-size:15px}
 input[type=checkbox]{width:20px;height:20px;accent-color:#39ff14}
 p{color:#71767b;font-size:12px;line-height:1.6}
@@ -10,16 +10,38 @@ h3{margin:16px 0 8px;font-size:14px}
 .field input{width:100%;box-sizing:border-box;background:#16181c;border:1px solid #2f3336;border-radius:8px;color:#fff;padding:8px;font-size:13px}
 button{width:100%;background:#00897b;color:#fff;border:0;border-radius:999px;padding:9px;font-weight:700;cursor:pointer;margin-top:6px}
 #msg{color:#39ff14;font-size:12px;min-height:16px}
+.bvbar{height:14px;background:#16181c;border:1px solid #2f3336;border-radius:999px;overflow:hidden;margin:8px 0}
+.bvfill{height:100%;background:#00897b;width:0;transition:width .3s}
+.bvstats{font-size:13px;line-height:1.8}
+.bvstats b{color:#39ff14}
+.bvchart{display:flex;align-items:flex-end;gap:3px;height:56px;margin:10px 0 4px}
+.bvcol{flex:1;background:#00897b;border-radius:3px 3px 0 0;min-height:2px}
+.bvhist{font-size:12px;color:#a7b0b5;line-height:1.7;max-height:120px;overflow:auto}
+.bvrow{display:flex;gap:8px}.bvrow .field{flex:1}
 </style>
 </head><body>
 <label class="row">显示浏览量 <input type="checkbox" id="sw"></label>
 <p>单项变绿：评论/转发/收藏 ≥30，点赞 ≥100<br>整条达标：评论、转发、收藏任一 ≥30，或浏览 ≥ 粉丝数 10 倍</p>
 <h3>✨ Ask AI 回复设置</h3>
-<div class="field"><span>接口地址（OpenAI 兼容）</span><input id="aiBase" placeholder="https://api.openai.com/v1"></div>
+<div class="field"><span>接口地址（OpenAI 兼容）</span><input id="aiBase" placeholder="https://openrouter.ai/api/v1"></div>
 <div class="field"><span>API Key（只存你自己电脑）</span><input id="aiKey" type="password" placeholder="sk-..."></div>
-<div class="field"><span>模型名</span><input id="aiModel" placeholder="gpt-4o-mini"></div>
+<div class="field"><span>模型名</span><input id="aiModel" placeholder="openrouter/free"></div>
 <button id="save">保存</button>
 <p id="msg"></p>
-<p>填好后回 X 页面，回复输入框旁会出现「✨ Ask AI」，4 个角度选一个生成。Key 只存在本地，不上传。</p>
+<p>默认已填 OpenRouter 免费接口和免费模型 openrouter/free，你只要填 Key 保存。回 X 页面点回复框旁「✨ Ask AI」，4 个角度选一个生成。Key 只存在本地，不上传。</p>
+
+<h3>🎯 蓝V进度看板</h3>
+<div class="bvstats" id="bvStats">还没记录，先填今天的已验证曝光。</div>
+<div class="bvbar"><div class="bvfill" id="bvFill"></div></div>
+<div class="bvchart" id="bvChart"></div>
+<div class="bvhist" id="bvHist"></div>
+<div class="field"><span>今天已验证曝光（Creator Rewards 数字）</span><input id="bvToday" type="number" min="0" placeholder="例如 38200"></div>
+<button id="bvSave">记下今天</button>
+<div class="bvrow">
+<div class="field"><span>目标</span><input id="bvTarget" type="number" min="1"></div>
+<div class="field"><span>截止日期</span><input id="bvDeadline" type="date"></div>
+</div>
+<button id="bvCfgSave">保存目标和截止日</button>
+<p id="bvMsg"></p>
 <script src="popup.js"></script>
 </body></html>
