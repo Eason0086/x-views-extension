@@ -3,10 +3,14 @@
     "default_icon": "icon128.png",
     "default_popup": "popup.html"
   },
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "js": [
-        "content.js"
+        "content.js",
+        "velo.js"
       ],
       "matches": [
         "https://x.com/*",
@@ -15,9 +19,11 @@
       "run_at": "document_idle"
     }
   ],
-  "description": "在 X 帖子下方显示浏览量、流速、帖子评分和互动达标情况，账号主页侧边栏热帖榜",
+  "description": "X 帖子浏览量、流速、评分、热帖榜，Ask AI 写回复、页内翻译、复制 Markdown、常用 emoji",
   "host_permissions": [
-    "https://api.fxtwitter.com/*"
+    "https://api.fxtwitter.com/*",
+    "https://api.mymemory.translated.net/*",
+    "https://*/*"
   ],
   "icons": {
     "128": "icon128.png",
@@ -29,5 +35,5 @@
   "permissions": [
     "storage"
   ],
-  "version": "1.8.0"
+  "version": "1.9.0"
 }

@@ -106,7 +106,7 @@
         if(followCache[author]!==undefined) showFollow(followCache[author]);
         else fetch('https://x.com/i/api/1.1/friendships/show.json?source_screen_name='+myHandle()+'&target_screen_name='+author,{
           credentials:'include',
-          headers:{'x-csrf-token':(document.cookie.match(/ct0=([^;]+)/)||[])[1]||'','authorization':'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA','x-twitter-active-user':'yes','x-twitter-auth-type':'OAuth2Session'}
+          headers:{'x-csrf-token':(document.cookie.match(/ct0=([^;]+)/)||[])[1]||'','x-twitter-active-user':'yes','x-twitter-auth-type':'OAuth2Session'}
         }).then(function(r){return r.json();}).then(function(j){
           var rel=j && j.relationship;
           var txt='';
