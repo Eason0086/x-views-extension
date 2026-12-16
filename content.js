@@ -173,4 +173,46 @@
     menu.appendChild(item);
   }
   new MutationObserver(function(){ scan(); injectDownload(); }).observe(document.body,{childList:true,subtree:true});
+  // 侧边栏热帖榜：进账号主页时，收集已加载帖子按热度排序
+  var panelSort='views', panelHandle='';
+  function profileHandle(){
+    var p=location.pathname.split('/').filter(Boolean);
+    if(p.length!==1) return '';
+    var reserved=['home','explore','notifications','messages','bookmarks','lists','communities','settings','search','compose','i'];
+    return reserved.indexOf(p[0].toLowerCase())>=0?'':p[0];
+  }
+  function fmt(n){ return n>=10000?(n/10000).toFixed(1).replace(/\.0$/,'')+'万':(n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'K':String(n||0)); }
+  function renderPanel(){
+    var h=profileHandle();
+    var old=document.querySelector('.xv-panel');
+    if(!h||!enabled){ if(old) old.remove(); panelHandle=''; return; }
+    var posts=Object.keys(cache).map(function(k){return cache[k];}).filter(function(t){return t.author&&t.author.screen_name&&t.author.screen_name.toLowerCase()===h.toLowerCase();});
+    if(!old){
+      old=document.createElement('div'); old.className='xv-panel';
+      old.style.cssText='position:fixed;right:12px;top:70px;width:300px;max-height:80vh;overflow:auto;z-index:9999;background:#000;border:1px solid #2f3336;border-radius:16px;color:#e7e9ea;font-family:inherit;padding:12px;box-shadow:0 4px 24px rgba(0,0,0,.5);';
+      document.body.appendChild(old);
+    }
+    panelHandle=h;
+    posts.sort(function(a,b){
+      if(panelSort==='bookmarks') return b.bookmarks-a.bookmarks;
+      if(panelSort==='score') return scoreOf(b).score-scoreOf(a).score;
+      if(panelSort==='latest') return b.created_timestamp-a.created_timestamp;
+      return b.views-a.views;
+    });
+    var tabs=[['views','热帖'],['bookmarks','收藏'],['score','评分'],['latest','最新']].map(function(t){
+      return '<button data-sort="'+t[0]+'" style="flex:1;padding:6px 0;border:0;border-radius:999px;cursor:pointer;font-weight:700;background:'+(panelSort===t[0]?'#00897b':'#16181c')+';color:#fff;">'+t[1]+'</button>';
+    }).join('');
+    var rows=posts.slice(0,20).map(function(t,i){
+      var txt=(t.text||'').replace(/</g,'&lt;').slice(0,80);
+      return '<a href="https://x.com/'+h+'/status/'+t.id+'" style="display:block;padding:8px 4px;border-top:1px solid #2f3336;color:#e7e9ea;text-decoration:none;">'
+        +'<div style="font-size:13px;line-height:1.4;"><b style="color:#00897b;">'+(i+1)+'</b> '+txt+'</div>'
+        +'<div style="font-size:12px;color:#71767b;margin-top:4px;">👁 '+fmt(t.views)+' · 🔖 '+fmt(t.bookmarks)+' · ❤️ '+fmt(t.likes)+' · 💬 '+fmt(t.replies)+' · '+scoreOf(t).score+'分</div></a>';
+    }).join('');
+    old.innerHTML='<div style="font-weight:800;font-size:15px;margin-bottom:8px;">🔥 @'+h+' 热帖榜</div>'
+      +'<div style="display:flex;gap:6px;margin-bottom:6px;">'+tabs+'</div>'
+      +(rows||'<div style="font-size:13px;color:#71767b;padding:8px 4px;">往下滚动加载帖子，榜单自动更新</div>')
+      +'<div style="font-size:11px;color:#71767b;margin-top:6px;">已收集 '+posts.length+' 条，滚动加载更多</div>';
+    old.querySelectorAll('[data-sort]').forEach(function(b){ b.addEventListener('click',function(){ panelSort=b.dataset.sort; renderPanel(); }); });
+  }
+  setInterval(renderPanel,2000);
 })();
