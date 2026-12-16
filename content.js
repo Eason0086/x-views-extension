@@ -117,7 +117,7 @@
           }
           followCache[author]=txt;
           showFollow(txt);
-        }).catch(function(){ followCache[author]='接口失败'; showFollow('接口失败'); });
+        }).catch(function(){ followCache[author]=''; });
       }
     }
   }

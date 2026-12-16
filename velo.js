@@ -2,7 +2,7 @@
   // X Velo 功能：Ask AI 回复 / 页内翻译可撤销 / 复制 Markdown / 常用 emoji
   var lastArticle=null, lastCompose=null;
   var style=document.createElement('style');
-  style.textContent='.xv-tools{display:flex;gap:6px;margin:4px 0 2px 52px}.xv-tbtn{border:1px solid #2f3336;background:transparent;color:#71767b;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}.xv-tbtn:hover{color:#00897b;border-color:#00897b}.xv-bar{display:flex;gap:6px;margin:6px 0}.xv-abtn{border:0;background:#00897b;color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer}.xv-abtn.ghost{background:transparent;color:#00897b;border:1px solid #00897b}.xv-panel{position:fixed;z-index:10000;background:#000;border:1px solid #2f3336;border-radius:16px;color:#e7e9ea;padding:12px;width:320px;box-shadow:0 4px 24px rgba(0,0,0,.6);font-size:14px}.xv-panel button{margin:3px}.xv-emoji{font-size:20px;background:none;border:0;cursor:pointer;padding:4px}.xv-trans{color:#00897b;font-size:12px;margin-top:2px}';
+  style.textContent='.xv-tools{display:flex;gap:6px;margin:4px 0 2px 52px}.xv-tbtn{border:1px solid #2f3336;background:transparent;color:#71767b;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}.xv-tbtn:hover{color:#00897b;border-color:#00897b}.xv-bar{display:flex;gap:6px;margin:6px 0}.xv-abtn{border:0;background:#00897b;color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer}.xv-abtn.ghost{background:transparent;color:#00897b;border:1px solid #00897b}.xv-pop{position:fixed;z-index:10000;background:#000;border:1px solid #2f3336;border-radius:16px;color:#e7e9ea;padding:12px;width:320px;box-shadow:0 4px 24px rgba(0,0,0,.6);font-size:14px}.xv-pop button{margin:3px}.xv-emoji{font-size:20px;background:none;border:0;cursor:pointer;padding:4px}.xv-trans{color:#00897b;font-size:12px;margin-top:2px}';
   document.head.appendChild(style);
   document.addEventListener('click',function(e){
     var a=e.target.closest&&e.target.closest('article'); if(a) lastArticle=a;
@@ -82,7 +82,7 @@
   ];
   function askAI(anchorBtn){
     closePanel();
-    var p=document.createElement('div'); p.className='xv-panel'; p.id='xv-panel';
+    var p=document.createElement('div'); p.className='xv-pop'; p.id='xv-panel';
     var r=anchorBtn.getBoundingClientRect();
     p.style.left=Math.min(r.left,innerWidth-340)+'px'; p.style.top=(r.bottom+8)+'px';
     p.innerHTML='<div style="font-weight:800;margin-bottom:6px;">✨ Ask AI 写回复</div><div class="xv-angles"></div><div class="xv-result" style="margin-top:8px;line-height:1.5;color:#e7e9ea;"></div>';
@@ -122,7 +122,7 @@
     chrome.storage.local.get(['emojiUse'],function(cfg){
       var use=cfg.emojiUse||{};
       var sorted=EMOJIS.slice().sort(function(x,y){return (use[y]||0)-(use[x]||0);});
-      var p=document.createElement('div'); p.className='xv-panel'; p.id='xv-panel';
+      var p=document.createElement('div'); p.className='xv-pop'; p.id='xv-panel';
       var r=anchorBtn.getBoundingClientRect();
       p.style.left=Math.min(r.left,innerWidth-340)+'px'; p.style.top=(r.bottom+8)+'px';
       p.innerHTML='<div style="font-weight:800;margin-bottom:4px;">常用 emoji（用得多的排前面）</div>';
