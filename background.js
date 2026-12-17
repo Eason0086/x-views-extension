@@ -1,27 +1,66 @@
 // X流量助手后台：代理 Ask AI 与翻译请求，Key 只存本地 chrome.storage.local
-chrome.runtime.onMessage.addListener(function(msg,sender,sendResponse){
-  if(msg.type==='xv-ai'){
+// Ask AI 默认快模型 Gemma4-26B-A4B 免费（MoE 激活参数小、出字快），失败回退 openrouter/free；流式输出
+var XV_FAST_MODEL='google/gemma-4-26b-a4b-it:free';
+function xvPickModel(cfg){
+  var m=(cfg.aiModel||'').trim();
+  if(!m||m==='openrouter/free'||m==='liquid/lfm-3-1.7b:free') return XV_FAST_MODEL; // 旧默认换快模型
+  return m;
+}
+function xvAiStream(cfg,prompt,model,onChunk){
+  var base=(cfg.aiBase||'https://openrouter.ai/api/v1').replace(/\/+$/,'');
+  return fetch(base+'/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
+    body:JSON.stringify({model:model,temperature:0.7,max_tokens:120,stream:true,messages:[
+      {role:'system',content:'只输出一条X中文回复正文。像真人随手回的：短句口语，一句一个点，咬住原帖一个具体细节（数字/产品/原话/反差）。不要正确废话和空夸，不要哈哈踩坑硬凑口语，不要排比三连，不要不是X而是Y，不要总结升华，不带链接标签，不解释。宁可糙一点，也不要像AI写的。'},
+      {role:'user',content:prompt}
+    ]})
+  }).then(function(r){
+    if(!r.ok||!r.body) return r.text().then(function(t){throw new Error('HTTP '+r.status+' '+t.slice(0,120));});
+    var reader=r.body.getReader(),dec=new TextDecoder(),buf='',full='';
+    function pump(){
+      return reader.read().then(function(x){
+        if(x.done) return full;
+        buf+=dec.decode(x.value,{stream:true});
+        var lines=buf.split('\n'); buf=lines.pop();
+        lines.forEach(function(line){
+          line=line.trim(); if(line.indexOf('data:')!==0) return;
+          var data=line.slice(5).trim(); if(data==='[DONE]') return;
+          try{
+            var j=JSON.parse(data);
+            var d=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;
+            if(d){ full+=d; onChunk(full); }
+          }catch(e){}
+        });
+        return pump();
+      });
+    }
+    return pump();
+  });
+}
+chrome.runtime.onConnect.addListener(function(port){
+  if(port.name!=='xv-ai-stream') return;
+  port.onMessage.addListener(function(msg){
     chrome.storage.local.get(['aiBase','aiKey','aiModel'],function(cfg){
-      if(!cfg.aiKey){ sendResponse({ok:false,error:'no-key'}); return; }
-      var base=(cfg.aiBase||'https://api.openai.com/v1').replace(/\/+$/,'');
-      fetch(base+'/chat/completions',{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
-        body:JSON.stringify({model:cfg.aiModel||'gpt-4o-mini',temperature:0.8,messages:[
-          {role:'system',content:'你是X中文回复写手。只输出回复正文，一句话一个点，口语自然，不带链接和话题标签，不解释。'},
-          {role:'user',content:msg.prompt}
-        ]})
-      }).then(function(r){return r.json().then(function(j){return {status:r.status,j:j};});})
-      .then(function(x){
-        var t=x.j&&x.j.choices&&x.j.choices[0]&&x.j.choices[0].message&&x.j.choices[0].message.content;
-        if(t) sendResponse({ok:true,text:t.trim()});
-        else sendResponse({ok:false,error:(x.j&&x.j.error&&x.j.error.message)||('HTTP '+x.status)});
-      }).catch(function(e){ sendResponse({ok:false,error:String(e)}); });
+      if(!cfg.aiKey){ port.postMessage({type:'error',error:'no-key'}); return; }
+      var model=xvPickModel(cfg), sent=false;
+      function chunk(t){ sent=true; try{port.postMessage({type:'chunk',text:t});}catch(e){} }
+      xvAiStream(cfg,msg.prompt,model,chunk).then(function(full){
+        if(full&&full.trim()) port.postMessage({type:'done',text:full.trim(),model:model});
+        else throw new Error('empty');
+      }).catch(function(e){
+        if(model!==XV_FAST_MODEL||sent){ port.postMessage({type:'error',error:String(e&&e.message||e)}); return; }
+        // 快模型失败且还没出字：回退 openrouter/free 再试一次
+        xvAiStream(cfg,msg.prompt,'openrouter/free',chunk).then(function(full){
+          if(full&&full.trim()) port.postMessage({type:'done',text:full.trim(),model:'openrouter/free'});
+          else port.postMessage({type:'error',error:'empty'});
+        }).catch(function(e2){ port.postMessage({type:'error',error:String(e2&&e2.message||e2)}); });
+      });
     });
-    return true;
-  }
+  });
+});
+chrome.runtime.onMessage.addListener(function(msg,sender,sendResponse){
   if(msg.type==='xv-translate'){
-    // 主：Google 免费翻译接口（免 Key）；备：MyMemory。任一成功即可
     var g='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+msg.to+'&dt=t&q='+encodeURIComponent(msg.text);
     fetch(g).then(function(r){return r.json();}).then(function(j){
       var t=(j&&j[0]||[]).map(function(x){return x&&x[0]||'';}).join('');

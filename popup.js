@@ -4,7 +4,7 @@ chrome.storage.local.get(['enabled','aiBase','aiKey','aiModel'],function(r){
   sw.checked=r.enabled!==false;
   aiBase.value=r.aiBase||'https://openrouter.ai/api/v1';
   aiKey.value=r.aiKey||'';
-  aiModel.value=r.aiModel||'openrouter/free';
+  aiModel.value=(!r.aiModel||r.aiModel==='openrouter/free'||r.aiModel==='liquid/lfm-3-1.7b:free')?'google/gemma-4-26b-a4b-it:free':r.aiModel;
 });
 sw.addEventListener('change',function(){chrome.storage.local.set({enabled:sw.checked});});
 document.getElementById('save').addEventListener('click',function(){

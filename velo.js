@@ -75,10 +75,10 @@
   }
   // ---- Ask AI 回复：4 个角度 ----
   var ANGLES=[
-    ['💡 共鸣补充','针对下面这条帖子，写一条共鸣加补充的回复：先接住对方的点，再补一个具体细节或自己的做法，一句话。'],
-    ['🔥 神回复','针对下面这条帖子，写一条神回复：咬住帖子里一个具体细节，抖机灵或反转，结尾留个钩子问题，一句话。'],
-    ['❓ 提问钩子','针对下面这条帖子，写一条提问回复：问一个对方愿意回答、别人也想看答案的问题，一句话。'],
-    ['🪞 不同看法','针对下面这条帖子，写一条不同看法的回复：不抬杠，给一个反例或另一种情况，一句话。']
+    ['💡 共鸣补充','共鸣补充：接住原帖具体细节，补一句自己的做法或数字，别空夸。'],
+    ['🔥 神回复','神回复：咬原帖一个细节反转一下，结尾抛个问题，别硬抖机灵。'],
+    ['❓ 提问钩子','提问：就原帖细节问一个具体问题，别问泛泛的怎么看。'],
+    ['🪞 不同看法','不同看法：给一个具体反例或另一种情况，不抬杠不说教。']
   ];
   function askAI(anchorBtn){
     closePanel();
@@ -91,23 +91,29 @@
     ANGLES.forEach(function(an){
       var b=document.createElement('button'); b.className='xv-tbtn'; b.textContent=an[0];
       b.onclick=function(){
-        var ctx=postText(lastArticle)||postText(document.querySelector('article'));
-        res.textContent='生成中…';
-        chrome.runtime.sendMessage({type:'xv-ai',prompt:an[1]+'\n\n帖子：'+(ctx||'(无上下文，写一条通用互动回复)')},function(resp){
-          if(resp&&resp.ok){
+        var ctx=(postText(lastArticle)||postText(document.querySelector('article'))||'').slice(0,500);
+        var t0=Date.now(), timer=setInterval(function(){
+          if(!res.dataset.done) res.textContent='生成中… '+((Date.now()-t0)/1000).toFixed(1)+'s';
+        },100);
+        delete res.dataset.done;
+        var port=chrome.runtime.connect({name:'xv-ai-stream'});
+        port.onMessage.addListener(function(m){
+          if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.textContent=m.text; }
+          else if(m.type==='done'){
+            res.dataset.done='1'; clearInterval(timer); port.disconnect();
             res.innerHTML='';
-            var d=document.createElement('div'); d.textContent=resp.text; res.appendChild(d);
+            var d=document.createElement('div'); d.textContent=m.text; res.appendChild(d);
             var ins=document.createElement('button'); ins.className='xv-abtn'; ins.textContent='填入输入框';
-            ins.onclick=function(){ if(insertText(resp.text)) closePanel(); };
+            ins.onclick=function(){ if(insertText(m.text)) closePanel(); };
             var cp=document.createElement('button'); cp.className='xv-abtn ghost'; cp.textContent='复制';
-            cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(resp.text); toast('已复制'); };
+            cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(m.text); toast('已复制'); };
             res.appendChild(ins); res.appendChild(cp);
-          }else if(resp&&resp.error==='no-key'){
-            res.textContent='还没填 API Key：点浏览器工具栏的 X流量助手图标，在弹窗里填 Key 和模型，再回来点。';
-          }else{
-            res.textContent='生成失败：'+((resp&&resp.error)||'未知错误')+'（检查弹窗里的接口地址、Key、模型名）';
+          }else if(m.type==='error'){
+            res.dataset.done='1'; clearInterval(timer); port.disconnect();
+            res.textContent=m.error==='no-key'?'还没填 API Key：点工具栏 X流量助手图标，在弹窗里填 Key，再回来点。':'生成失败：'+m.error+'（检查弹窗接口、Key、模型名）';
           }
         });
+        port.postMessage({prompt:an[1]+'\n帖子：'+(ctx||'(无上下文，写通用互动回复)')});
       };
       box.appendChild(b);
     });
