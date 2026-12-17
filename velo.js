@@ -157,7 +157,9 @@
       var b=document.createElement('button'); b.className='xv-tbtn'; b.textContent=an[0];
       b.onclick=function(){
         if(box.dataset.busy) return; box.dataset.busy='1';
-        var ctx=(postText(lastArticle)||postText(document.querySelector('article'))||'').slice(0,500);
+        // 上下文必须是要回复的那条：弹窗里第一条 > 按钮所在帖 > 最后点过的帖
+        var dlg=anchorBtn.closest('[role="dialog"]');
+        var ctx=(postText(dlg&&dlg.querySelector('article'))||postText(anchorBtn.closest('article'))||postText(lastArticle)||'').slice(0,800);
         var t0=Date.now(), timer=setInterval(function(){
           if(!res.dataset.done) res.textContent='生成中… '+((Date.now()-t0)/1000).toFixed(1)+'s';
         },100);
