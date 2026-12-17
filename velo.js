@@ -144,7 +144,11 @@
     closePanel();
     var p=document.createElement('div'); p.className='xv-pop'; p.id='xv-panel';
     var r=anchorBtn.getBoundingClientRect();
-    p.style.left=Math.min(r.left,innerWidth-340)+'px'; p.style.top=(r.bottom+8)+'px';
+    p.style.left=Math.max(8,Math.min(r.left,innerWidth-340))+'px';
+    // 底部空间不够就翻到按钮上方，长帖弹窗里也能点全
+    if(innerHeight-r.bottom<340) p.style.top=Math.max(8,r.top-348)+'px';
+    else p.style.top=(r.bottom+8)+'px';
+    p.style.maxHeight='340px'; p.style.overflowY='auto';
     p.innerHTML='<div style="font-weight:800;margin-bottom:6px;">✨ Ask AI 写回复</div><div class="xv-angles"></div><div class="xv-result" style="margin-top:8px;line-height:1.5;color:#e7e9ea;"></div>';
     p.addEventListener('click',function(e){e.stopPropagation();});
     document.body.appendChild(p);
@@ -195,7 +199,10 @@
       var sorted=EMOJIS.slice().sort(function(x,y){return (use[y]||0)-(use[x]||0);});
       var p=document.createElement('div'); p.className='xv-pop'; p.id='xv-panel';
       var r=anchorBtn.getBoundingClientRect();
-      p.style.left=Math.min(r.left,innerWidth-340)+'px'; p.style.top=(r.bottom+8)+'px';
+      p.style.left=Math.max(8,Math.min(r.left,innerWidth-340))+'px';
+      if(innerHeight-r.bottom<300) p.style.top=Math.max(8,r.top-308)+'px';
+      else p.style.top=(r.bottom+8)+'px';
+      p.style.maxHeight='300px'; p.style.overflowY='auto';
       p.innerHTML='<div style="font-weight:800;margin-bottom:4px;">常用 emoji（用得多的排前面）</div>';
       sorted.forEach(function(e){
         var b=document.createElement('button'); b.className='xv-emoji'; b.textContent=e;
