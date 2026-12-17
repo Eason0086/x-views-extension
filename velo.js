@@ -146,6 +146,7 @@
     var r=anchorBtn.getBoundingClientRect();
     p.style.left=Math.min(r.left,innerWidth-340)+'px'; p.style.top=(r.bottom+8)+'px';
     p.innerHTML='<div style="font-weight:800;margin-bottom:6px;">✨ Ask AI 写回复</div><div class="xv-angles"></div><div class="xv-result" style="margin-top:8px;line-height:1.5;color:#e7e9ea;"></div>';
+    p.addEventListener('click',function(e){e.stopPropagation();});
     document.body.appendChild(p);
     var box=p.querySelector('.xv-angles'), res=p.querySelector('.xv-result');
     ANGLES.forEach(function(an){
@@ -158,10 +159,12 @@
         },100);
         delete res.dataset.done;
         var port=chrome.runtime.connect({name:'xv-ai-stream'});
+        var busyTimer=setTimeout(function(){ delete box.dataset.busy; },30000);
+        port.onDisconnect.addListener(function(){ clearTimeout(busyTimer); delete box.dataset.busy; });
         port.onMessage.addListener(function(m){
           if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.style.whiteSpace='pre-line'; res.textContent=formatReply(m.text); }
           else if(m.type==='done'){
-            res.dataset.done='1'; clearInterval(timer); port.disconnect(); delete box.dataset.busy;
+            res.dataset.done='1'; clearInterval(timer); port.disconnect(); delete box.dataset.busy; clearTimeout(busyTimer);
             var finalText=formatReply(m.text);
             res.innerHTML='';
             var d=document.createElement('div'); d.style.whiteSpace='pre-line'; d.textContent=finalText; res.appendChild(d);
@@ -171,7 +174,7 @@
             cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(finalText); toast('已复制'); };
             res.appendChild(ins); res.appendChild(cp);
           }else if(m.type==='error'){
-            res.dataset.done='1'; clearInterval(timer); port.disconnect(); delete box.dataset.busy;
+            res.dataset.done='1'; clearInterval(timer); port.disconnect(); delete box.dataset.busy; clearTimeout(busyTimer);
             res.textContent=m.error==='no-key'?'还没填 API Key：点工具栏 X流量助手图标，在弹窗里填 Key，再回来点。':'生成失败：'+m.error+'（检查弹窗接口、Key、模型名）';
           }
         });
