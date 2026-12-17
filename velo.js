@@ -57,7 +57,11 @@
   // v1.10.5 的 paste 事件 + execCommand 兜底在真实 X 上可能都生效（paste 被编辑器
   // 插入但 defaultPrevented 没反映出来），于是又插一遍。现在只走 execCommand，
   // 填入前清空（Ask AI 替换模式），填完读回 DOM 校验，重复就清掉重填一次。
+  var lastInsertAt=0;
   function insertText(txt,replace){
+    var now=Date.now();
+    if(replace && now-lastInsertAt<800) return true; // 防双击/双通道重复填
+    lastInsertAt=now;
     var box=lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]');
     if(!box){ toast('先点一下回复输入框'); return false; }
     var ed=editableOf(box);
@@ -68,25 +72,14 @@
       range.selectNodeContents(ed);
       sel.removeAllRanges(); sel.addRange(range);
     }
-    function doInsert(){
-      if(replace){ selectAll(); document.execCommand('delete',false,null); }
-      document.execCommand('insertText',false,txt);
-    }
-    doInsert();
-    if(replace){
-      setTimeout(function(){
-        var got=normText(ed.innerText), want=normText(txt);
-        if(got===want) return;
-        if(got===want+want||got.indexOf(want)===0){
-          // 显示重复或多了尾巴：清空只重填一次
-          ed.focus(); selectAll(); document.execCommand('delete',false,null);
-          document.execCommand('insertText',false,txt);
-          setTimeout(function(){
-            if(normText(ed.innerText)!==want) toast('填入校验没过，检查输入框再发');
-          },350);
-        }
-      },350);
-    }
+    if(replace){ selectAll(); document.execCommand('delete',false,null); }
+    // 逐行插入：execCommand insertText 带 \n 时 X 编辑器会吞掉换行，
+    // 必须用 insertParagraph 真正提行（只换行不留空行）。
+    var lines=String(txt).split('\n');
+    lines.forEach(function(line,i){
+      if(i>0) document.execCommand('insertParagraph',false,null);
+      if(line) document.execCommand('insertText',false,line);
+    });
     return true;
   }
   // ---- 复制 Markdown ----
@@ -152,6 +145,7 @@
     ANGLES.forEach(function(an){
       var b=document.createElement('button'); b.className='xv-tbtn'; b.textContent=an[0];
       b.onclick=function(){
+        if(box.dataset.busy) return; box.dataset.busy='1';
         var ctx=(postText(lastArticle)||postText(document.querySelector('article'))||'').slice(0,500);
         var t0=Date.now(), timer=setInterval(function(){
           if(!res.dataset.done) res.textContent='生成中… '+((Date.now()-t0)/1000).toFixed(1)+'s';
@@ -161,7 +155,7 @@
         port.onMessage.addListener(function(m){
           if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.style.whiteSpace='pre-line'; res.textContent=formatReply(m.text); }
           else if(m.type==='done'){
-            res.dataset.done='1'; clearInterval(timer); port.disconnect();
+            res.dataset.done='1'; clearInterval(timer); port.disconnect(); delete box.dataset.busy;
             var finalText=formatReply(m.text);
             res.innerHTML='';
             var d=document.createElement('div'); d.style.whiteSpace='pre-line'; d.textContent=finalText; res.appendChild(d);
@@ -171,7 +165,7 @@
             cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(finalText); toast('已复制'); };
             res.appendChild(ins); res.appendChild(cp);
           }else if(m.type==='error'){
-            res.dataset.done='1'; clearInterval(timer); port.disconnect();
+            res.dataset.done='1'; clearInterval(timer); port.disconnect(); delete box.dataset.busy;
             res.textContent=m.error==='no-key'?'还没填 API Key：点工具栏 X流量助手图标，在弹窗里填 Key，再回来点。':'生成失败：'+m.error+'（检查弹窗接口、Key、模型名）';
           }
         });

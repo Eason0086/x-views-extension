@@ -102,8 +102,9 @@
     var speedTitle='帖子评分 '+sc.score+'/100（'+sc.detail+'）';
     var oldSpeed=a.querySelector('.xv-speed');
     if(oldSpeed){ oldSpeed.textContent=speedText; oldSpeed.title=speedTitle; }
+    var sp=oldSpeed;
     if(!oldSpeed){
-      var sp=document.createElement('span');
+      sp=document.createElement('span');
       sp.className='xv-speed';
       sp.textContent=speedText;
       sp.title=speedTitle;
@@ -112,6 +113,8 @@
       var anchor=timeEl && timeEl.closest('a');
       if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(sp, anchor.nextSibling);
       else a.appendChild(sp);
+    }
+    {
       var author=t.author && t.author.screen_name;
       var me=myHandle();
       if(author && me && author.toLowerCase()!==me.toLowerCase() && !a.querySelector('.xv-follow')){
@@ -124,10 +127,17 @@
           sp.parentNode.insertBefore(fb, sp.nextSibling);
         }
         if(followCache[author]!==undefined) showFollow(followCache[author]);
-        else fetchFollow(author,me).then(function(txt){
-          if(txt){ followCache[author]=txt; showFollow(txt); }
-          // 失败不缓存，下次刷到该作者的帖子自动重试
-        });
+        else if(!a.dataset.followBusy){
+          a.dataset.followBusy='1';
+          var tries=0;
+          (function attempt(){
+            fetchFollow(author,me).then(function(txt){
+              if(txt){ followCache[author]=txt; showFollow(txt); delete a.dataset.followBusy; }
+              else if(++tries<3) setTimeout(attempt,4000*tries);
+              else delete a.dataset.followBusy;
+            });
+          })();
+        }
       }
     }
   }
@@ -142,7 +152,11 @@
   function scan(){
     if(!enabled) return;
     document.querySelectorAll('article').forEach(function(a){
-      if(a.dataset.viewsDone) return;
+      if(a.dataset.viewsDone){
+        // X 重渲染把胶囊冲掉时补回（互关胶囊消失的常见原因）
+        if(a.dataset.tweetId && cache[a.dataset.tweetId] && !a.querySelector('.xv-speed')) show(a,cache[a.dataset.tweetId]);
+        return;
+      }
       var time=a.querySelector('time');
       var link=time && time.closest('a');
       var m=link && link.href.match(/status\/(\d+)/);
