@@ -20,12 +20,27 @@
     var el=a&&a.querySelector('[data-testid="tweetText"]');
     return el?el.innerText.trim():'';
   }
+  // 整段恰好重复两遍时只留一份（防个别接口流式末尾把全文再发一遍）
+  function dedupeDouble(t){
+    t=(t||'').trim();
+    if(t.length>20&&t.length%2===0&&t.slice(0,t.length/2)===t.slice(t.length/2)) return t.slice(0,t.length/2);
+    return t;
+  }
   function insertText(txt){
     var box=lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]');
     if(!box){ toast('先点一下回复输入框'); return false; }
     box.focus();
+    // 单通道填入：只发 paste 事件让 X 编辑器（Draft.js）自己插入一次。
+    // 旧写法 execCommand('insertText') 后又手动补发合成 input 事件，编辑器会把
+    // DOM 里已插入的文字再同步一遍，回复框显示两遍、实际模型只有一份。
+    try{
+      var dt=new DataTransfer(); dt.setData('text/plain',txt);
+      var ev=new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true});
+      box.dispatchEvent(ev);
+      if(ev.defaultPrevented) return true; // 编辑器已接管插入
+    }catch(e){}
+    // 兜底：execCommand 本身会触发真实 beforeinput/input，不要再补发合成 input
     document.execCommand('insertText',false,txt);
-    box.dispatchEvent(new InputEvent('input',{bubbles:true}));
     return true;
   }
   // ---- 复制 Markdown ----
@@ -98,15 +113,16 @@
         delete res.dataset.done;
         var port=chrome.runtime.connect({name:'xv-ai-stream'});
         port.onMessage.addListener(function(m){
-          if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.textContent=m.text; }
+          if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.textContent=dedupeDouble(m.text); }
           else if(m.type==='done'){
             res.dataset.done='1'; clearInterval(timer); port.disconnect();
+            var finalText=dedupeDouble(m.text);
             res.innerHTML='';
-            var d=document.createElement('div'); d.textContent=m.text; res.appendChild(d);
+            var d=document.createElement('div'); d.textContent=finalText; res.appendChild(d);
             var ins=document.createElement('button'); ins.className='xv-abtn'; ins.textContent='填入输入框';
-            ins.onclick=function(){ if(insertText(m.text)) closePanel(); };
+            ins.onclick=function(){ if(ins.disabled) return; ins.disabled=true; if(insertText(finalText)) closePanel(); else ins.disabled=false; };
             var cp=document.createElement('button'); cp.className='xv-abtn ghost'; cp.textContent='复制';
-            cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(m.text); toast('已复制'); };
+            cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(finalText); toast('已复制'); };
             res.appendChild(ins); res.appendChild(cp);
           }else if(m.type==='error'){
             res.dataset.done='1'; clearInterval(timer); port.disconnect();
