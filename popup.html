@@ -23,12 +23,16 @@ button{width:100%;background:#00897b;color:#fff;border:0;border-radius:999px;pad
 <label class="row">显示浏览量 <input type="checkbox" id="sw"></label>
 <p>单项变绿：评论/转发/收藏 ≥30，点赞 ≥100<br>整条达标：评论、转发、收藏任一 ≥30，或浏览 ≥ 粉丝数 10 倍</p>
 <h3>✨ Ask AI 回复设置</h3>
+<div class="field"><span>一键预设（点完换对应 Key 再保存）</span></div>
+<button class="preset" data-base="https://api.groq.com/openai/v1" data-model="openai/gpt-oss-20b">Groq 免费最快（约100次/天）</button>
+<button class="preset" data-base="https://generativelanguage.googleapis.com/v1beta/openai" data-model="gemini-3.5-flash-lite">Gemini 免费量大（约500次/天）</button>
+<button class="preset" data-base="https://openrouter.ai/api/v1" data-model="openai/gpt-oss-20b">现有 OpenRouter Key 付费快（约5美分/1000次）</button>
 <div class="field"><span>接口地址（OpenAI 兼容）</span><input id="aiBase" placeholder="https://openrouter.ai/api/v1"></div>
 <div class="field"><span>API Key（只存你自己电脑）</span><input id="aiKey" type="password" placeholder="sk-..."></div>
 <div class="field"><span>模型名</span><input id="aiModel" placeholder="liquid/lfm-3-1.7b:free"></div>
 <button id="save">保存</button>
 <p id="msg"></p>
-<p>默认已填 OpenRouter 免费接口和最快小模型 liquid/lfm-3-1.7b:free，你只要填 Key 保存。免费模型要排队，慢多半是排队；想快可填付费小模型 google/gemini-2.5-flash-lite。回 X 页面点回复框旁「✨ Ask AI」，4 个角度选一个生成。Key 只存在本地，不上传。</p>
+<p>OpenRouter 免费模型慢多半是免费队列排队，换小模型治不了。Groq 出字最快但免费约100次/天；Gemini Flash-Lite 免费约500次/天、中文稳；不想注册新号就用现有 OpenRouter Key 走付费 gpt-oss-20b，不排队。回 X 页面点回复框旁「✨ Ask AI」，4 个角度选一个生成。Key 只存在本地，不上传。</p>
 
 <h3>🎯 蓝V进度看板</h3>
 <div class="bvstats" id="bvStats">还没记录，先填今天的已验证曝光。</div>

@@ -8,12 +8,21 @@ function xvPickModel(cfg){
   if(!m||XV_OLD_DEFAULTS.indexOf(m)>=0) return XV_FAST_MODEL; // 旧默认换最快小模型；用户自填的模型不动
   return m;
 }
+// 按服务商补参数：gpt-oss 是推理模型，不压推理会先想半天、还吃光 max_tokens 导致空回复
+function xvExtra(base,model){
+  var isGptOss=model.indexOf('gpt-oss')>=0;
+  if(base.indexOf('api.groq.com')>=0&&isGptOss) return {max_tokens:400,reasoning_effort:'low',include_reasoning:false};
+  if(base.indexOf('openrouter.ai')>=0&&isGptOss) return {max_tokens:400,reasoning:{effort:'low',exclude:true}};
+  if(base.indexOf('generativelanguage.googleapis.com')>=0) return {max_tokens:400};
+  if(model===XV_FAST_MODEL) return {reasoning:{effort:'none',exclude:true}};
+  return {};
+}
 function xvAiStream(cfg,prompt,model,onChunk){
   var base=(cfg.aiBase||'https://openrouter.ai/api/v1').replace(/\/+$/,'');
   return fetch(base+'/chat/completions',{
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
-    body:JSON.stringify(Object.assign({model:model,temperature:0.7,max_tokens:180,stream:true},model===XV_FAST_MODEL?{reasoning:{effort:'none',exclude:true}}:{},{messages:[
+    body:JSON.stringify(Object.assign({model:model,temperature:0.7,max_tokens:180,stream:true},xvExtra(base,model),{messages:[
       {role:'system',content:'只输出X中文回复正文，两三句。咬住原帖一个具体细节再说，别复述背景。短句口语、长短混、宁糙勿工整，每句带新信息。禁：不是X而是Y、排比三连、结尾升华、装深沉词、硬凑口语、空夸废话、破折号连串、标签链接、解释写法。'},
       {role:'user',content:prompt}
     ]}))

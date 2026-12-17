@@ -7,6 +7,12 @@ chrome.storage.local.get(['enabled','aiBase','aiKey','aiModel'],function(r){
   aiModel.value=(!r.aiModel||r.aiModel==='openrouter/free'||r.aiModel==='google/gemma-4-26b-a4b-it:free')?'liquid/lfm-3-1.7b:free':r.aiModel;
 });
 sw.addEventListener('change',function(){chrome.storage.local.set({enabled:sw.checked});});
+document.querySelectorAll('.preset').forEach(function(b){
+  b.addEventListener('click',function(){
+    aiBase.value=b.dataset.base; aiModel.value=b.dataset.model;
+    document.getElementById('msg').textContent='已填预设，换上对应服务的 Key 再点保存';
+  });
+});
 document.getElementById('save').addEventListener('click',function(){
   chrome.storage.local.set({aiBase:aiBase.value.trim(),aiKey:aiKey.value.trim(),aiModel:aiModel.value.trim()},function(){
     document.getElementById('msg').textContent=aiKey.value.trim()?'已保存，回 X 页面点 ✨ Ask AI':'已保存（Key 还没填，Ask AI 会提示）';

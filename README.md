@@ -34,3 +34,6 @@ X 更新后帖子下方不显示浏览量了，这个插件把数据补回来。
 
 ## v1.10.3
 - Ask AI 再提速：核 OpenRouter 免费模型表，llama/gemma/qwen 小模型无免费版，默认换最小的 liquid/lfm-3-1.7b:free 并关推理，失败回退 google/gemma-4-26b-a4b-it:free；max_tokens 250→180，系统提示词再砍一截，流式输出和计时保留。免费队列排队仍是瓶颈；付费快选 google/gemini-2.5-flash-lite（输入 $0.10/M、输出 $0.40/M），弹窗模型名改它即可。
+
+## v1.10.4
+- Ask AI 换思路治慢：弹窗加三个一键预设——Groq 免费 openai/gpt-oss-20b（出字最快，免费约100次/天）、Gemini 免费 gemini-3.5-flash-lite（约500次/天）、现有 OpenRouter Key 付费 openai/gpt-oss-20b（约5美分/1000次，不排队）。后台按服务商自动补参数：gpt-oss 压低推理并放宽 max_tokens 到 400，防先想半天和空回复。
