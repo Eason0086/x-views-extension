@@ -26,6 +26,20 @@
     if(t.length>20&&t.length%2===0&&t.slice(0,t.length/2)===t.slice(t.length/2)) return t.slice(0,t.length/2);
     return t;
   }
+  // 长回复提行排版兜底：超过约80字且没换行，按句切分，每1-2句空一行；短回复不动
+  function formatReply(t){
+    t=dedupeDouble(t);
+    if(t.length<=80||t.indexOf('\n')>=0) return t;
+    var sents=t.match(/[^。？！…]+[。？！…]+["」』）)]?|[^。？！…]+$/g)||[t];
+    var paras=[],cur='';
+    sents.forEach(function(s){
+      s=s.trim(); if(!s) return;
+      if(cur&&(cur.length>=35||cur.length+s.length>70)){ paras.push(cur); cur=s; }
+      else cur+=s;
+    });
+    if(cur) paras.push(cur);
+    return paras.join('\n\n');
+  }
   function insertText(txt){
     var box=lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]');
     if(!box){ toast('先点一下回复输入框'); return false; }
@@ -113,10 +127,10 @@
         delete res.dataset.done;
         var port=chrome.runtime.connect({name:'xv-ai-stream'});
         port.onMessage.addListener(function(m){
-          if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.textContent=dedupeDouble(m.text); }
+          if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.textContent=formatReply(m.text); }
           else if(m.type==='done'){
             res.dataset.done='1'; clearInterval(timer); port.disconnect();
-            var finalText=dedupeDouble(m.text);
+            var finalText=formatReply(m.text);
             res.innerHTML='';
             var d=document.createElement('div'); d.textContent=finalText; res.appendChild(d);
             var ins=document.createElement('button'); ins.className='xv-abtn'; ins.textContent='填入输入框';

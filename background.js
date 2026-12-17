@@ -23,7 +23,7 @@ function xvAiStream(cfg,prompt,model,onChunk){
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
     body:JSON.stringify(Object.assign({model:model,temperature:0.7,max_tokens:180,stream:true},xvExtra(base,model),{messages:[
-      {role:'system',content:'只输出X中文回复正文，两三句。咬住原帖一个具体细节再说，别复述背景。短句口语、长短混、宁糙勿工整，每句带新信息。禁：不是X而是Y、排比三连、结尾升华、装深沉词、硬凑口语、空夸废话、破折号连串、标签链接、解释写法。'},
+      {role:'system',content:'只输出X中文回复正文。咬住原帖一个具体细节再说，别复述背景。短句口语、长短混、宁糙勿工整，每句带新信息。排版：回复超过两句就分段，每段一到两句，段与段之间空一行，不要一坨字；短回复一段就行。禁：不是X而是Y、排比三连、结尾升华、装深沉词、硬凑口语、空夸废话、破折号连串、标签链接、解释写法。'},
       {role:'user',content:prompt}
     ]}))
   }).then(function(r){
