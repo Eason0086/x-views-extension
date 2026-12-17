@@ -7,7 +7,7 @@ function xvPickModel(cfg){
   var m=(cfg.aiModel||'').trim();
   var base=cfg.aiBase||'';
   // 接口和模型必须配对：Gemini 接口只认 gemini-*，填错/旧默认一律换快模型，不然请求挂住
-  if(base.indexOf('generativelanguage.googleapis.com')>=0) return (m.indexOf('gemini-2.5')===0)?m:'gemini-2.5-flash-lite';
+  if(base.indexOf('generativelanguage.googleapis.com')>=0) return (m.indexOf('gemini-3')===0)?m:'gemini-3.5-flash-lite'; // 2.5 lite 对新用户已下线404
   if(base.indexOf('api.groq.com')>=0&&(!m||XV_OLD_DEFAULTS.indexOf(m)>=0)) return 'openai/gpt-oss-20b';
   if(!m||XV_OLD_DEFAULTS.indexOf(m)>=0) return XV_FAST_MODEL; // 旧默认换最快小模型；用户自填的模型不动
   return m;
