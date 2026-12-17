@@ -17,6 +17,17 @@
         "https://twitter.com/*"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "js": [
+        "page-bridge.js"
+      ],
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
     }
   ],
   "description": "X 帖子浏览量、流速、评分、热帖榜，Ask AI、翻译、复制 Markdown、蓝V进度看板",
@@ -35,5 +46,5 @@
   "permissions": [
     "storage"
   ],
-  "version": "1.10.5"
+  "version": "1.10.6"
 }

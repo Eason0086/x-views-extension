@@ -1,9 +1,28 @@
 (function(){
-  var cache={}, enabled=true, queue=[], busy=false, followCache={};
+  var cache={}, enabled=true, queue=[], busy=false, followCache={}, followSeq=0, followPending={};
+  // 关注状态经页面桥（page-bridge.js，主世界）查询：token 只在桥内存里，这里只收状态文字。
+  window.addEventListener('message',function(e){
+    if(e.source!==window) return;
+    var d=e.data;
+    if(!d || !d.xvFollowRes) return;
+    var cb=followPending[d.xvFollowRes];
+    if(cb){ delete followPending[d.xvFollowRes]; cb(d.txt||null); }
+  });
+  function fetchFollow(author,me){
+    return new Promise(function(resolve){
+      var id='f'+(++followSeq);
+      var done=false;
+      followPending[id]=function(txt){ if(!done){ done=true; resolve(txt); } };
+      setTimeout(function(){
+        if(followPending[id]){ delete followPending[id]; if(!done){ done=true; resolve(null); } }
+      },25000);
+      window.postMessage({xvFollowReq:id,author:author,me:me},window.location.origin);
+    });
+  }
   chrome.storage.local.get(['enabled'],function(r){ enabled=r.enabled!==false; if(enabled) scan(); });
   chrome.storage.onChanged.addListener(function(c){
     if(c.enabled){ enabled=c.enabled.newValue!==false;
-      document.querySelectorAll('.xv-num,.xv-views,.xv-speed').forEach(function(e){e.remove();});
+      document.querySelectorAll('.xv-num,.xv-views,.xv-speed,.xv-follow').forEach(function(e){e.remove();});
       document.querySelectorAll('article').forEach(function(a){delete a.dataset.viewsDone;});
       if(enabled) scan();
     }
@@ -94,9 +113,10 @@
       if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(sp, anchor.nextSibling);
       else a.appendChild(sp);
       var author=t.author && t.author.screen_name;
-      if(author && author!==myHandle() && !a.querySelector('.xv-follow')){
+      var me=myHandle();
+      if(author && me && author.toLowerCase()!==me.toLowerCase() && !a.querySelector('.xv-follow')){
         function showFollow(txt){
-          if(!txt) return;
+          if(!txt || a.querySelector('.xv-follow')) return;
           var fb=document.createElement('span');
           fb.className='xv-follow';
           fb.textContent=txt;
@@ -104,20 +124,10 @@
           sp.parentNode.insertBefore(fb, sp.nextSibling);
         }
         if(followCache[author]!==undefined) showFollow(followCache[author]);
-        else fetch('https://x.com/i/api/1.1/friendships/show.json?source_screen_name='+myHandle()+'&target_screen_name='+author,{
-          credentials:'include',
-          headers:{'x-csrf-token':(document.cookie.match(/ct0=([^;]+)/)||[])[1]||'','x-twitter-active-user':'yes','x-twitter-auth-type':'OAuth2Session'}
-        }).then(function(r){return r.json();}).then(function(j){
-          var rel=j && j.relationship;
-          var txt='';
-          if(rel && rel.source && rel.target){
-            if(rel.source.following && rel.target.following) txt='相互关注';
-            else if(rel.target.following) txt='对方关注我';
-            else txt='未关注我';
-          }
-          followCache[author]=txt;
-          showFollow(txt);
-        }).catch(function(){ followCache[author]=''; });
+        else fetchFollow(author,me).then(function(txt){
+          if(txt){ followCache[author]=txt; showFollow(txt); }
+          // 失败不缓存，下次刷到该作者的帖子自动重试
+        });
       }
     }
   }
