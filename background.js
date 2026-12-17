@@ -13,13 +13,14 @@ function xvExtra(base,model){
   var isGptOss=model.indexOf('gpt-oss')>=0;
   if(base.indexOf('api.groq.com')>=0&&isGptOss) return {max_tokens:400,reasoning_effort:'low',include_reasoning:false};
   if(base.indexOf('openrouter.ai')>=0&&isGptOss) return {max_tokens:400,reasoning:{effort:'low',exclude:true}};
-  if(base.indexOf('generativelanguage.googleapis.com')>=0) return {max_tokens:400};
+  if(base.indexOf('generativelanguage.googleapis.com')>=0) return {max_tokens:800,reasoning_effort:'minimal'};
   if(model===XV_FAST_MODEL) return {reasoning:{effort:'none',exclude:true}};
   return {};
 }
 function xvAiStream(cfg,prompt,model,onChunk){
   var base=(cfg.aiBase||'https://openrouter.ai/api/v1').replace(/\/+$/,'');
-  return fetch(base+'/chat/completions',{
+  var ctrl=new AbortController(); var timer=setTimeout(function(){ctrl.abort();},25000);
+  return fetch(base+'/chat/completions',{signal:ctrl.signal,
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
     body:JSON.stringify(Object.assign({model:model,temperature:0.7,max_tokens:180,stream:true},xvExtra(base,model),{messages:[
@@ -46,8 +47,8 @@ function xvAiStream(cfg,prompt,model,onChunk){
         return pump();
       });
     }
-    return pump();
-  });
+    return pump().then(function(f){clearTimeout(timer);return f;},function(e){clearTimeout(timer);throw e;});
+  }).catch(function(e){clearTimeout(timer); if(e&&e.name==='AbortError') throw new Error('接口25秒没响应，Key或模型或网络卡住了，换个预设试'); throw e;});
 }
 chrome.runtime.onConnect.addListener(function(port){
   if(port.name!=='xv-ai-stream') return;
