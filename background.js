@@ -1,9 +1,11 @@
 // X流量助手后台：代理 Ask AI 与翻译请求，Key 只存本地 chrome.storage.local
-// Ask AI 默认快模型 Gemma4-26B-A4B 免费（MoE 激活参数小、出字快），失败回退 openrouter/free；流式输出
-var XV_FAST_MODEL='google/gemma-4-26b-a4b-it:free';
+// Ask AI 默认最快小模型 Liquid LFM3-1.7B 免费（1.7B，关推理防先想后答拖慢首字），失败回退 Gemma4-26B-A4B 免费；流式输出。免费队列排队是瓶颈，换模型治不了排队。
+var XV_FAST_MODEL='liquid/lfm-3-1.7b:free';
+var XV_FALLBACK_MODEL='google/gemma-4-26b-a4b-it:free';
+var XV_OLD_DEFAULTS=['openrouter/free','google/gemma-4-26b-a4b-it:free'];
 function xvPickModel(cfg){
   var m=(cfg.aiModel||'').trim();
-  if(!m||m==='openrouter/free'||m==='liquid/lfm-3-1.7b:free') return XV_FAST_MODEL; // 旧默认换快模型
+  if(!m||XV_OLD_DEFAULTS.indexOf(m)>=0) return XV_FAST_MODEL; // 旧默认换最快小模型；用户自填的模型不动
   return m;
 }
 function xvAiStream(cfg,prompt,model,onChunk){
@@ -11,10 +13,10 @@ function xvAiStream(cfg,prompt,model,onChunk){
   return fetch(base+'/chat/completions',{
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
-    body:JSON.stringify({model:model,temperature:0.7,max_tokens:120,stream:true,messages:[
-      {role:'system',content:'只输出一条X中文回复正文。像真人随手回的：短句口语，一句一个点，咬住原帖一个具体细节（数字/产品/原话/反差）。不要正确废话和空夸，不要哈哈踩坑硬凑口语，不要排比三连，不要不是X而是Y，不要总结升华，不带链接标签，不解释。宁可糙一点，也不要像AI写的。'},
+    body:JSON.stringify(Object.assign({model:model,temperature:0.7,max_tokens:180,stream:true},model===XV_FAST_MODEL?{reasoning:{effort:'none',exclude:true}}:{},{messages:[
+      {role:'system',content:'只输出X中文回复正文，两三句。咬住原帖一个具体细节再说，别复述背景。短句口语、长短混、宁糙勿工整，每句带新信息。禁：不是X而是Y、排比三连、结尾升华、装深沉词、硬凑口语、空夸废话、破折号连串、标签链接、解释写法。'},
       {role:'user',content:prompt}
-    ]})
+    ]}))
   }).then(function(r){
     if(!r.ok||!r.body) return r.text().then(function(t){throw new Error('HTTP '+r.status+' '+t.slice(0,120));});
     var reader=r.body.getReader(),dec=new TextDecoder(),buf='',full='';
@@ -50,9 +52,9 @@ chrome.runtime.onConnect.addListener(function(port){
         else throw new Error('empty');
       }).catch(function(e){
         if(model!==XV_FAST_MODEL||sent){ port.postMessage({type:'error',error:String(e&&e.message||e)}); return; }
-        // 快模型失败且还没出字：回退 openrouter/free 再试一次
-        xvAiStream(cfg,msg.prompt,'openrouter/free',chunk).then(function(full){
-          if(full&&full.trim()) port.postMessage({type:'done',text:full.trim(),model:'openrouter/free'});
+        // 快模型失败且还没出字：回退 Gemma 免费再试一次（不用 openrouter/free 随机大模型，更慢）
+        xvAiStream(cfg,msg.prompt,XV_FALLBACK_MODEL,chunk).then(function(full){
+          if(full&&full.trim()) port.postMessage({type:'done',text:full.trim(),model:XV_FALLBACK_MODEL});
           else port.postMessage({type:'error',error:'empty'});
         }).catch(function(e2){ port.postMessage({type:'error',error:String(e2&&e2.message||e2)}); });
       });
