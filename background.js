@@ -5,6 +5,7 @@ var XV_FALLBACK_MODEL='google/gemma-4-26b-a4b-it:free';
 var XV_OLD_DEFAULTS=['openrouter/free','google/gemma-4-26b-a4b-it:free'];
 function xvPickModel(cfg){
   var m=(cfg.aiModel||'').trim();
+  if((cfg.aiBase||'').indexOf('generativelanguage.googleapis.com')>=0&&m==='gemini-3.5-flash-lite') return 'gemini-2.5-flash-lite'; // 3.5思考慢，换2.5 lite快
   if(!m||XV_OLD_DEFAULTS.indexOf(m)>=0) return XV_FAST_MODEL; // 旧默认换最快小模型；用户自填的模型不动
   return m;
 }
