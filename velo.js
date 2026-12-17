@@ -20,17 +20,24 @@
     var el=a&&a.querySelector('[data-testid="tweetText"]');
     return el?el.innerText.trim():'';
   }
-  // 整段恰好重复两遍时只留一份（防个别接口流式末尾把全文再发一遍）
+  // 整段重复两遍时只留一份（含两份之间带换行/空格；防接口流式末尾把全文再发一遍）
   function dedupeDouble(t){
     t=(t||'').trim();
-    if(t.length>20&&t.length%2===0&&t.slice(0,t.length/2)===t.slice(t.length/2)) return t.slice(0,t.length/2);
+    if(t.length<=20) return t;
+    if(t.length%2===0&&t.slice(0,t.length/2)===t.slice(t.length/2)) return t.slice(0,t.length/2).trim();
+    var m=t.match(/^([\s\S]+?)\s*\1$/);
+    if(m&&m[1].trim().length>20) return m[1].trim();
     return t;
   }
-  // 长回复提行排版兜底：超过约80字且没换行，按句切分，每1-2句换一行不留空行；短回复不动
+  // 长回复提行排版（强制）：超过约80字就按句切分，每1-2句换一行不留空行。
+  // 旧版见任何换行就放弃，模型只带一个换行时整段不分段；现在已有3行以上才保留原样。
   function formatReply(t){
-    t=dedupeDouble(t);
-    if(t.length<=80||t.indexOf('\n')>=0) return t;
-    var sents=t.match(/[^。？！…]+[。？！…]+["」』）)]?|[^。？！…]+$/g)||[t];
+    t=dedupeDouble((t||'').replace(/\r\n?/g,'\n'));
+    var lines=t.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+    if(lines.length>=3) return lines.join('\n');
+    var flat=lines.join('');
+    if(flat.length<=80) return lines.join('\n');
+    var sents=flat.match(/[^。？！…]+[。？！…]+["」』）)]?|[^。？！…]+$/g)||[flat];
     var paras=[],cur='';
     sents.forEach(function(s){
       s=s.trim(); if(!s) return;
@@ -40,21 +47,46 @@
     if(cur) paras.push(cur);
     return paras.join('\n');
   }
-  function insertText(txt){
+  function editableOf(box){
+    if(!box) return null;
+    if(box.isContentEditable) return box;
+    return box.querySelector('[contenteditable="true"]')||box;
+  }
+  function normText(s){ return (s||'').replace(/\s+/g,''); }
+  // 填入只用一种方式，绝不双通道叠加：
+  // v1.10.5 的 paste 事件 + execCommand 兜底在真实 X 上可能都生效（paste 被编辑器
+  // 插入但 defaultPrevented 没反映出来），于是又插一遍。现在只走 execCommand，
+  // 填入前清空（Ask AI 替换模式），填完读回 DOM 校验，重复就清掉重填一次。
+  function insertText(txt,replace){
     var box=lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]');
     if(!box){ toast('先点一下回复输入框'); return false; }
-    box.focus();
-    // 单通道填入：只发 paste 事件让 X 编辑器（Draft.js）自己插入一次。
-    // 旧写法 execCommand('insertText') 后又手动补发合成 input 事件，编辑器会把
-    // DOM 里已插入的文字再同步一遍，回复框显示两遍、实际模型只有一份。
-    try{
-      var dt=new DataTransfer(); dt.setData('text/plain',txt);
-      var ev=new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true});
-      box.dispatchEvent(ev);
-      if(ev.defaultPrevented) return true; // 编辑器已接管插入
-    }catch(e){}
-    // 兜底：execCommand 本身会触发真实 beforeinput/input，不要再补发合成 input
-    document.execCommand('insertText',false,txt);
+    var ed=editableOf(box);
+    ed.focus();
+    var sel=window.getSelection();
+    function selectAll(){
+      var range=document.createRange();
+      range.selectNodeContents(ed);
+      sel.removeAllRanges(); sel.addRange(range);
+    }
+    function doInsert(){
+      if(replace){ selectAll(); document.execCommand('delete',false,null); }
+      document.execCommand('insertText',false,txt);
+    }
+    doInsert();
+    if(replace){
+      setTimeout(function(){
+        var got=normText(ed.innerText), want=normText(txt);
+        if(got===want) return;
+        if(got===want+want||got.indexOf(want)===0){
+          // 显示重复或多了尾巴：清空只重填一次
+          ed.focus(); selectAll(); document.execCommand('delete',false,null);
+          document.execCommand('insertText',false,txt);
+          setTimeout(function(){
+            if(normText(ed.innerText)!==want) toast('填入校验没过，检查输入框再发');
+          },350);
+        }
+      },350);
+    }
     return true;
   }
   // ---- 复制 Markdown ----
@@ -127,14 +159,14 @@
         delete res.dataset.done;
         var port=chrome.runtime.connect({name:'xv-ai-stream'});
         port.onMessage.addListener(function(m){
-          if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.textContent=formatReply(m.text); }
+          if(m.type==='chunk'){ res.dataset.done='1'; clearInterval(timer); res.style.whiteSpace='pre-line'; res.textContent=formatReply(m.text); }
           else if(m.type==='done'){
             res.dataset.done='1'; clearInterval(timer); port.disconnect();
             var finalText=formatReply(m.text);
             res.innerHTML='';
-            var d=document.createElement('div'); d.textContent=finalText; res.appendChild(d);
+            var d=document.createElement('div'); d.style.whiteSpace='pre-line'; d.textContent=finalText; res.appendChild(d);
             var ins=document.createElement('button'); ins.className='xv-abtn'; ins.textContent='填入输入框';
-            ins.onclick=function(){ if(ins.disabled) return; ins.disabled=true; if(insertText(finalText)) closePanel(); else ins.disabled=false; };
+            ins.onclick=function(){ if(ins.disabled) return; ins.disabled=true; if(insertText(finalText,true)) closePanel(); else ins.disabled=false; };
             var cp=document.createElement('button'); cp.className='xv-abtn ghost'; cp.textContent='复制';
             cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(finalText); toast('已复制'); };
             res.appendChild(ins); res.appendChild(cp);
