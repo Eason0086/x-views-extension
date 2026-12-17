@@ -60,23 +60,29 @@
   var lastInsertAt=0;
   function insertText(txt,replace){
     var now=Date.now();
-    if(replace && now-lastInsertAt<800) return true; // 防双击/双通道重复填
+    if(replace && now-lastInsertAt<800) return true;
     lastInsertAt=now;
     var box=lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]');
     if(!box){ toast('先点一下回复输入框'); return false; }
     var ed=editableOf(box);
     ed.focus();
-    var sel=window.getSelection();
-    function selectAll(){
-      var range=document.createRange();
+    if(replace){
+      var sel=window.getSelection(), range=document.createRange();
       range.selectNodeContents(ed);
       sel.removeAllRanges(); sel.addRange(range);
     }
-    if(replace){ selectAll(); document.execCommand('delete',false,null); }
-    // 逐行插入：execCommand insertText 带 \n 时 X 编辑器会吞掉换行，
-    // 必须用 insertParagraph 真正提行（只换行不留空行）。
-    var lines=String(txt).split('\n');
-    lines.forEach(function(line,i){
+    // 只用 paste 事件一种方式：X 编辑器自己处理，模型和显示一致，能正常删改，
+    // 换行也保留。旧版逐行 insertParagraph 会把编辑器模型弄乱，填完删不掉。
+    try{
+      var dt=new DataTransfer();
+      dt.setData('text/plain',txt);
+      var ev=new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true});
+      var notHandled=ed.dispatchEvent(ev);
+      if(!notHandled||ev.defaultPrevented) return true;
+    }catch(e){}
+    // paste 没被处理才兜底逐行插入（单通道，不叠加）
+    if(replace) document.execCommand('delete',false,null);
+    String(txt).split('\n').forEach(function(line,i){
       if(i>0) document.execCommand('insertParagraph',false,null);
       if(line) document.execCommand('insertText',false,line);
     });
