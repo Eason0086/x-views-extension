@@ -26,7 +26,7 @@
     if(t.length>20&&t.length%2===0&&t.slice(0,t.length/2)===t.slice(t.length/2)) return t.slice(0,t.length/2);
     return t;
   }
-  // 长回复提行排版兜底：超过约80字且没换行，按句切分，每1-2句空一行；短回复不动
+  // 长回复提行排版兜底：超过约80字且没换行，按句切分，每1-2句换一行不留空行；短回复不动
   function formatReply(t){
     t=dedupeDouble(t);
     if(t.length<=80||t.indexOf('\n')>=0) return t;
@@ -38,7 +38,7 @@
       else cur+=s;
     });
     if(cur) paras.push(cur);
-    return paras.join('\n\n');
+    return paras.join('\n');
   }
   function insertText(txt){
     var box=lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]');
