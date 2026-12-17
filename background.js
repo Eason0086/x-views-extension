@@ -5,7 +5,10 @@ var XV_FALLBACK_MODEL='google/gemma-4-26b-a4b-it:free';
 var XV_OLD_DEFAULTS=['openrouter/free','google/gemma-4-26b-a4b-it:free'];
 function xvPickModel(cfg){
   var m=(cfg.aiModel||'').trim();
-  if((cfg.aiBase||'').indexOf('generativelanguage.googleapis.com')>=0&&m==='gemini-3.5-flash-lite') return 'gemini-2.5-flash-lite'; // 3.5思考慢，换2.5 lite快
+  var base=cfg.aiBase||'';
+  // 接口和模型必须配对：Gemini 接口只认 gemini-*，填错/旧默认一律换快模型，不然请求挂住
+  if(base.indexOf('generativelanguage.googleapis.com')>=0) return (m.indexOf('gemini-2.5')===0)?m:'gemini-2.5-flash-lite';
+  if(base.indexOf('api.groq.com')>=0&&(!m||XV_OLD_DEFAULTS.indexOf(m)>=0)) return 'openai/gpt-oss-20b';
   if(!m||XV_OLD_DEFAULTS.indexOf(m)>=0) return XV_FAST_MODEL; // 旧默认换最快小模型；用户自填的模型不动
   return m;
 }
@@ -14,7 +17,7 @@ function xvExtra(base,model){
   var isGptOss=model.indexOf('gpt-oss')>=0;
   if(base.indexOf('api.groq.com')>=0&&isGptOss) return {max_tokens:400,reasoning_effort:'low',include_reasoning:false};
   if(base.indexOf('openrouter.ai')>=0&&isGptOss) return {max_tokens:400,reasoning:{effort:'low',exclude:true}};
-  if(base.indexOf('generativelanguage.googleapis.com')>=0) return {max_tokens:800,reasoning_effort:'minimal'};
+  if(base.indexOf('generativelanguage.googleapis.com')>=0) return {max_tokens:400}; // 不带 reasoning_effort，2.5 lite 不认 minimal 会报错
   if(model===XV_FAST_MODEL) return {reasoning:{effort:'none',exclude:true}};
   return {};
 }
