@@ -148,11 +148,11 @@
     // 底部空间不够就翻到按钮上方，长帖弹窗里也能点全
     if(innerHeight-r.bottom<340) p.style.top=Math.max(8,r.top-348)+'px';
     else p.style.top=(r.bottom+8)+'px';
-    p.style.maxHeight='340px'; p.style.overflowY='auto';
-    p.innerHTML='<div style="font-weight:800;margin-bottom:6px;">✨ Ask AI 写回复</div><div class="xv-angles"></div><div class="xv-result" style="margin-top:8px;line-height:1.5;color:#e7e9ea;"></div>';
+    p.style.maxHeight='340px'; p.style.display='flex'; p.style.flexDirection='column';
+    p.innerHTML='<div style="font-weight:800;margin-bottom:6px;">✨ Ask AI 写回复</div><div class="xv-angles"></div><div class="xv-result" style="margin-top:8px;line-height:1.5;color:#e7e9ea;overflow-y:auto;min-height:0;"></div><div class="xv-foot" style="display:none;flex:none;padding-top:8px;margin-top:8px;border-top:1px solid #2f3336;"></div>';
     p.addEventListener('click',function(e){e.stopPropagation();});
     document.body.appendChild(p);
-    var box=p.querySelector('.xv-angles'), res=p.querySelector('.xv-result');
+    var box=p.querySelector('.xv-angles'), res=p.querySelector('.xv-result'), foot=p.querySelector('.xv-foot');
     ANGLES.forEach(function(an){
       var b=document.createElement('button'); b.className='xv-tbtn'; b.textContent=an[0];
       b.onclick=function(){
@@ -161,7 +161,7 @@
         var t0=Date.now(), timer=setInterval(function(){
           if(!res.dataset.done) res.textContent='生成中… '+((Date.now()-t0)/1000).toFixed(1)+'s';
         },100);
-        delete res.dataset.done;
+        delete res.dataset.done; foot.style.display='none'; foot.innerHTML='';
         var port=chrome.runtime.connect({name:'xv-ai-stream'});
         var busyTimer=setTimeout(function(){ delete box.dataset.busy; },30000);
         port.onDisconnect.addListener(function(){ clearTimeout(busyTimer); delete box.dataset.busy; });
@@ -176,7 +176,7 @@
             ins.onclick=function(){ if(ins.disabled) return; ins.disabled=true; if(insertText(finalText,true)) closePanel(); else ins.disabled=false; };
             var cp=document.createElement('button'); cp.className='xv-abtn ghost'; cp.textContent='复制';
             cp.onclick=function(){ navigator.clipboard&&navigator.clipboard.writeText(finalText); toast('已复制'); };
-            res.appendChild(ins); res.appendChild(cp);
+            foot.innerHTML=''; foot.style.display='block'; foot.appendChild(ins); foot.appendChild(cp);
           }else if(m.type==='error'){
             res.dataset.done='1'; clearInterval(timer); port.disconnect(); delete box.dataset.busy; clearTimeout(busyTimer);
             res.textContent=m.error==='no-key'?'还没填 API Key：点工具栏 X流量助手图标，在弹窗里填 Key，再回来点。':'生成失败：'+m.error+'（检查弹窗接口、Key、模型名）';
