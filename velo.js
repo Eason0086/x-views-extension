@@ -139,8 +139,13 @@
   function articleBlocks(){
     var root=document.querySelector('[data-testid="twitterArticleRichTextView"]')||document.querySelector('article');
     if(!root) return [];
-    return Array.prototype.slice.call(root.querySelectorAll('h1,h2,h3,p,li,blockquote')).filter(function(el){
-      return el.innerText&&el.innerText.trim().length>1&&!el.querySelector('h1,h2,h3,p,li,blockquote');
+    var els=Array.prototype.slice.call(root.querySelectorAll('h1,h2,h3,p,li,blockquote,div'));
+    return els.filter(function(el){
+      if(!el.innerText||el.innerText.trim().length<2) return false;
+      // 只取叶子文本块：子元素里没有同样带文本的块
+      var kids=el.querySelectorAll('h1,h2,h3,p,li,blockquote,div');
+      for(var i=0;i<kids.length;i++){ if(kids[i].innerText&&kids[i].innerText.trim().length>1) return false; }
+      return true;
     });
   }
   function translateArticle(btn){
