@@ -133,6 +133,51 @@
     }
     next();
   }
+
+  // ---- 长文 Article 整篇翻译：逐段覆盖，保留排版，可还原 ----
+  var xvArtBtn=null, xvArtOrig=null;
+  function articleBlocks(){
+    var root=document.querySelector('[data-testid="twitterArticleRichTextView"]')||document.querySelector('article');
+    if(!root) return [];
+    return Array.prototype.slice.call(root.querySelectorAll('h1,h2,h3,p,li,blockquote')).filter(function(el){
+      return el.innerText&&el.innerText.trim().length>1&&!el.querySelector('h1,h2,h3,p,li,blockquote');
+    });
+  }
+  function translateArticle(btn){
+    if(xvArtOrig){
+      xvArtOrig.forEach(function(x){ x.el.innerHTML=x.html; });
+      xvArtOrig=null; btn.textContent='🌐 翻译全文'; toast('已还原原文'); return;
+    }
+    var blocks=articleBlocks();
+    if(!blocks.length){ toast('没找到长文正文'); return; }
+    var all=blocks.map(function(b){return b.innerText;}).join(' ');
+    var cjk=(all.match(/[\u4e00-\u9fff]/g)||[]).length;
+    var to=cjk>all.length*0.2?'en':'zh-CN';
+    xvArtOrig=blocks.map(function(el){return {el:el,html:el.innerHTML};});
+    var idx=0;
+    btn.textContent='翻译中 0/'+blocks.length;
+    function next(){
+      if(idx>=blocks.length){ btn.textContent='↩ 还原全文'; toast('长文翻译完成'); return; }
+      var el=blocks[idx], text=el.innerText.trim();
+      chrome.runtime.sendMessage({type:'xv-translate',text:text.slice(0,1500),from:'auto',to:to},function(r){
+        if(r&&r.ok) el.textContent=r.text;
+        idx++; btn.textContent='翻译中 '+idx+'/'+blocks.length; next();
+      });
+    }
+    next();
+  }
+  function ensureArticleBtn(){
+    var onArticle=/\/i\/article\//.test(location.pathname)||!!document.querySelector('[data-testid="twitterArticleRichTextView"]');
+    if(onArticle&&!xvArtBtn){
+      xvArtBtn=document.createElement('button');
+      xvArtBtn.textContent='🌐 翻译全文';
+      xvArtBtn.style.cssText='position:fixed;right:24px;bottom:96px;z-index:10000;background:#00897b;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)';
+      xvArtBtn.onclick=function(){ translateArticle(xvArtBtn); };
+      document.body.appendChild(xvArtBtn);
+    }else if(!onArticle&&xvArtBtn){ xvArtBtn.remove(); xvArtBtn=null; xvArtOrig=null; }
+  }
+  setInterval(ensureArticleBtn,1000);
+
   // ---- Ask AI 回复：4 个角度 ----
   var ANGLES=[
     ['💡 共鸣补充','回复类型：共鸣补充。先接住戳中人的点，再补具体观察或真实体验。不要只说我也一样太真实了，必须有补充，别拔高成鸡汤。'],
