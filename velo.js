@@ -140,6 +140,7 @@
     var root=document.querySelector('[data-testid="twitterArticleRichTextView"]')||document.querySelector('article');
     if(!root) return [];
     var els=Array.prototype.slice.call(root.querySelectorAll('h1,h2,h3,p,li,blockquote,div'));
+    var title=document.querySelector('h1'); if(title&&els.indexOf(title)<0) els.unshift(title);
     return els.filter(function(el){
       if(!el.innerText||el.innerText.trim().length<2) return false;
       // 只取叶子文本块：子元素里没有同样带文本的块
@@ -160,23 +161,32 @@
     var to=cjk>all.length*0.2?'en':'zh-CN';
     xvArtOrig=blocks.map(function(el){return {el:el,html:el.innerHTML};});
     var mode=xvArtMode;
-    var idx=0;
+    var done=0;
     btn.textContent='翻译中 0/'+blocks.length;
-    function next(){
-      if(idx>=blocks.length){ btn.textContent='↩ 还原全文'; toast('长文翻译完成'); return; }
-      var el=blocks[idx], text=el.innerText.trim();
+    // 8 路并发，97 段从串行一分多钟压到十几秒；译文缓存，切换模式不重翻
+    window.__xvArtCache=window.__xvArtCache||{};
+    var cache=window.__xvArtCache;
+    function apply(el,text){
+      if(mode==='dual'){
+        var d=document.createElement('div');
+        d.className='xv-dual'; d.style.cssText='color:#00897b;margin-top:4px;';
+        d.textContent=text; el.appendChild(d);
+      }else el.textContent=text;
+    }
+    var queue=blocks.slice();
+    function worker(){
+      var el=queue.shift();
+      if(!el) return;
+      var text=el.innerText.trim();
+      if(cache[text]){ apply(el,cache[text]); done++; btn.textContent='翻译中 '+done+'/'+blocks.length; if(done>=blocks.length){btn.textContent='↩ 还原全文';toast('长文翻译完成');} worker(); return; }
       chrome.runtime.sendMessage({type:'xv-translate',text:text.slice(0,1500),from:'auto',to:to},function(r){
-        if(r&&r.ok){
-          if(mode==='dual'){
-            var d=document.createElement('div');
-            d.className='xv-dual'; d.style.cssText='color:#00897b;margin-top:4px;';
-            d.textContent=r.text; el.appendChild(d);
-          }else el.textContent=r.text;
-        }
-        idx++; btn.textContent='翻译中 '+idx+'/'+blocks.length; next();
+        if(r&&r.ok){ cache[text]=r.text; apply(el,r.text); }
+        done++; btn.textContent='翻译中 '+done+'/'+blocks.length;
+        if(done>=blocks.length){ btn.textContent='↩ 还原全文'; toast('长文翻译完成'); }
+        worker();
       });
     }
-    next();
+    for(var w=0;w<8;w++) worker();
   }
   function ensureArticleBtn(){
     var onArticle=/\/i\/article\//.test(location.pathname)||!!document.querySelector('[data-testid="twitterArticleRichTextView"]');
