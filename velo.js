@@ -193,7 +193,7 @@
   }
   function closePanel(){ var p=document.getElementById('xv-panel'); if(p) p.remove(); }
   // ---- 常用 emoji：记住使用次数，常用的排前面 ----
-  var EMOJIS=['🔥','🚀','👀','💡','✅','❌','⚠️','🎉','😂','🤔','👍','🙏','💯','📌','🧵','👇','😭','🥹','🤯','💰','🆓','⏰','📈','🛠️','✨','❤️','🔖','💬','🔁','👁️'];
+  var EMOJIS=['🚨','🔥','🚀','👀','💡','✅','❌','⚠️','🎉','😂','🤔','👍','🙏','💯','📌','🧵','👇','😭','🥹','🤯','💰','🆓','⏰','📈','🛠️','✨','❤️','🔖','💬','🔁','👁️'];
   function emojiPanel(anchorBtn){
     closePanel();
     chrome.storage.local.get(['emojiUse'],function(cfg){
