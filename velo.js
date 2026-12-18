@@ -140,7 +140,7 @@
     var root=document.querySelector('[data-testid="twitterArticleRichTextView"]')||document.querySelector('article');
     if(!root) return [];
     var els=Array.prototype.slice.call(root.querySelectorAll('h1,h2,h3,p,li,blockquote,div'));
-    var title=document.querySelector('h1'); if(title&&els.indexOf(title)<0) els.unshift(title);
+    document.querySelectorAll('h1').forEach(function(t){ if(els.indexOf(t)<0) els.unshift(t); });
     return els.filter(function(el){
       if(!el.innerText||el.innerText.trim().length<2) return false;
       // 只取叶子文本块：子元素里没有同样带文本的块
