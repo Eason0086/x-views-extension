@@ -309,7 +309,7 @@
       var mb=document.createElement('button'); mb.className='xv-tbtn'; mb.textContent='📋 复制MD';
       mb.onclick=function(e){ e.stopPropagation(); copyMarkdown(a); };
       tools.appendChild(tb); tools.appendChild(mb);
-      if(a.querySelector('video')){
+      if(true){
         var db=document.createElement('button'); db.className='xv-tbtn xv-dlbtn'; db.textContent='⬇ 下载视频';
         db.onclick=function(e){
           e.stopPropagation(); e.preventDefault();
