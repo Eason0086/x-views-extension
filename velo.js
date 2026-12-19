@@ -265,12 +265,12 @@
   }
   function closePanel(){ var p=document.getElementById('xv-panel'); if(p) p.remove(); }
   // ---- 常用 emoji：记住使用次数，常用的排前面 ----
-  var EMOJIS=['🚨','🔥','🚀','👀','💡','✅','❌','⚠️','🎉','😂','🤔','👍','🙏','💯','📌','🧵','👇','😭','🥹','🤯','💰','🆓','⏰','📈','🛠️','✨','❤️','🔖','💬','🔁','👁️'];
+  var EMOJIS=['🚨','𝕏','🔥','🚀','👀','💡','✅','❌','⚠️','🎉','😂','🤔','👍','🙏','💯','📌','🧵','👇','😭','🥹','🤯','💰','🆓','⏰','📈','🛠️','✨','❤️','🔖','💬','🔁','👁️'];
   function emojiPanel(anchorBtn){
     closePanel();
     chrome.storage.local.get(['emojiUse'],function(cfg){
       var use=cfg.emojiUse||{};
-      var sorted=EMOJIS.slice().sort(function(x,y){return (use[y]||0)-(use[x]||0);});
+      var pinned=['🚨','𝕏']; var sorted=pinned.concat(EMOJIS.filter(function(e){return pinned.indexOf(e)<0;}).sort(function(x,y){return (use[y]||0)-(use[x]||0);}));
       var p=document.createElement('div'); p.className='xv-pop'; p.id='xv-panel';
       var r=anchorBtn.getBoundingClientRect();
       p.style.left=Math.max(8,Math.min(r.left,innerWidth-340))+'px';
