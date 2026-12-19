@@ -76,6 +76,12 @@ chrome.runtime.onConnect.addListener(function(port){
   });
 });
 chrome.runtime.onMessage.addListener(function(msg,sender,sendResponse){
+  if(msg.type==='xv-download'){
+    chrome.downloads.download({url:msg.url,filename:msg.filename,saveAs:false},function(did){
+      sendResponse({ok:!!did,err:chrome.runtime.lastError&&chrome.runtime.lastError.message});
+    });
+    return true;
+  }
   if(msg.type==='xv-translate'){
     var g='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+msg.to+'&dt=t&q='+encodeURIComponent(msg.text);
     fetch(g).then(function(r){return r.json();}).then(function(j){

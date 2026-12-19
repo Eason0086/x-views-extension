@@ -187,12 +187,11 @@
     item.addEventListener('mouseleave',function(){item.style.background='';});
     item.addEventListener('click',function(){
       var url=vids[0].url;
-      fetch(url).then(function(r){return r.blob();}).then(function(blob){
-        var aEl=document.createElement('a');
-        aEl.href=URL.createObjectURL(blob);
-        aEl.download='x-video-'+id+'.mp4';
-        aEl.click();
-      }).catch(function(){ window.open(url,'_blank'); });
+      item.textContent='⬇ 下载中…';
+      chrome.runtime.sendMessage({type:'xv-download',url:url,filename:'x-video-'+id+'.mp4'},function(r){
+        item.textContent=(r&&r.ok)?'✅ 已开始下载':'⬇ 下载失败，点开原链接';
+        if(!(r&&r.ok)) window.open(url,'_blank');
+      });
     });
     menu.appendChild(item);
   }

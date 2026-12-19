@@ -44,7 +44,8 @@
   "manifest_version": 3,
   "name": "X流量助手",
   "permissions": [
-    "storage"
+    "storage",
+    "downloads"
   ],
-  "version": "1.10.24"
+  "version": "1.10.25"
 }
