@@ -80,7 +80,7 @@
       if(!b || !bar) return;
       var w=wrapOf(b);
       if(w.querySelector('.xv-num')) return;
-      var badge=num(m[1],m[2],m[3]);
+      var badge=num(m[1],m[2],m[3]); if(m[1]==='🔖'){ badge.textContent='🔖 '+(m[2]||0); badge.title='收藏 '+(m[2]||0); }
       badge.style.marginLeft='2px';
       badge.style.marginRight='2px';
       w.appendChild(badge);
