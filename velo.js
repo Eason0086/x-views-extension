@@ -295,7 +295,11 @@
   // ---- 注入：帖子工具条 + 输入框旁按钮 ----
   function scanVelo(){
     document.querySelectorAll('article').forEach(function(a){
-      if(a.dataset.xvTools) return;
+      if(a.dataset.xvTools){
+        var ex=a.querySelector('.xv-tools');
+        if(ex&&!ex.querySelector('.xv-dlbtn')&&a.querySelector('video')){ delete a.dataset.xvTools; if(ex)ex.remove(); }
+        else return;
+      }
       var bar=a.querySelector('[role="group"]');
       if(!bar||!a.querySelector('[data-testid="tweetText"]')) return;
       a.dataset.xvTools='1';
@@ -306,7 +310,7 @@
       mb.onclick=function(e){ e.stopPropagation(); copyMarkdown(a); };
       tools.appendChild(tb); tools.appendChild(mb);
       if(a.querySelector('video')){
-        var db=document.createElement('button'); db.className='xv-tbtn'; db.textContent='⬇ 下载视频';
+        var db=document.createElement('button'); db.className='xv-tbtn xv-dlbtn'; db.textContent='⬇ 下载视频';
         db.onclick=function(e){
           e.stopPropagation(); e.preventDefault();
           var m=a.innerHTML.match(/\/status\/(\d+)/);
