@@ -305,6 +305,25 @@
       var mb=document.createElement('button'); mb.className='xv-tbtn'; mb.textContent='📋 复制MD';
       mb.onclick=function(e){ e.stopPropagation(); copyMarkdown(a); };
       tools.appendChild(tb); tools.appendChild(mb);
+      if(a.querySelector('video')){
+        var db=document.createElement('button'); db.className='xv-tbtn'; db.textContent='⬇ 下载视频';
+        db.onclick=function(e){
+          e.stopPropagation(); e.preventDefault();
+          var m=a.innerHTML.match(/\/status\/(\d+)/);
+          var id=m?m[1]:'';
+          if(!id){ toast('没找到帖子ID'); return; }
+          db.textContent='⬇ 获取中…';
+          fetch('https://api.fxtwitter.com/status/'+id).then(function(r){return r.json();}).then(function(j){
+            var v=j&&j.tweet&&j.tweet.media&&j.tweet.media.videos;
+            if(!v||!v.length){ db.textContent='⬇ 无视频源'; return; }
+            chrome.runtime.sendMessage({type:'xv-download',url:v[0].url,filename:'x-video-'+id+'.mp4'},function(r){
+              db.textContent=(r&&r.ok)?'✅ 已下载':'⬇ 下载失败';
+              if(r&&r.ok) toast('视频已开始下载');
+            });
+          }).catch(function(){ db.textContent='⬇ 下载失败'; });
+        };
+        tools.appendChild(db);
+      }
       bar.parentNode.insertBefore(tools,bar.nextSibling);
     });
     document.querySelectorAll('[data-testid="toolBar"]').forEach(function(tb){
