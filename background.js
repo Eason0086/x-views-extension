@@ -21,14 +21,14 @@ function xvExtra(base,model){
   if(model===XV_FAST_MODEL) return {reasoning:{effort:'none',exclude:true}};
   return {};
 }
-function xvAiStream(cfg,prompt,model,onChunk){
+function xvAiStream(cfg,prompt,model,onChunk,mode){
   var base=(cfg.aiBase||'https://openrouter.ai/api/v1').replace(/\/+$/,'');
   var ctrl=new AbortController(); var timer=setTimeout(function(){ctrl.abort();},25000);
   return fetch(base+'/chat/completions',{signal:ctrl.signal,
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
-    body:JSON.stringify(Object.assign({model:model,temperature:1.0,max_tokens:60,stream:true},xvExtra(base,model),{messages:[
-      {role:'system',content:'学下面真人回复的语气排版写一句，15到25字逗号分两段：卖铲子那套又重演一遍，只不过这回铲子是锁／查完病比疼的时候还慌／菜单写这么好看，点菜都得多看两眼／当年论坛底下那行字，我看过无数遍／这prompt写得比很多正经摄影需求都细／吵成那样还惦记着生日，这妈嘴硬心软／问个BOM在哪还得先升级桌面版，这成本不小／换起来确实费劲，尤其这种还是家大业大的／补税公告最讽刺的是，很多公司是自己自查出来的／躺床上那会儿手机是唯一还让脑子转的事。特点：不夸人不总结，带原帖具体词，半句吐槽半句判断，口语词倒是还挺有点那会儿。禁：确实真的其实说实话这波拉满绝了太真实了值得关注。不要表情问号，只输出回复。'},
+    body:JSON.stringify(Object.assign({model:model,temperature:1.0,max_tokens:(mode==='en'?800:60),stream:true},xvExtra(base,model),{messages:[
+      {role:'system',content:(mode==='en'?'Rewrite the Chinese post as a native English X post. Short lines, one idea per line, blank line between blocks. Lead with the result or number, no warm-up. Casual native words: just, actually, turns out. Ban translationese: in order to, it is worth noting, furthermore, delve, leverage. Keep numbers, links, @handles and hashtags exactly. Keep the meaning and tone, add nothing new. Output only the English post.':'学下面真人回复的语气排版写一句，15到25字逗号分两段：卖铲子那套又重演一遍，只不过这回铲子是锁／查完病比疼的时候还慌／菜单写这么好看，点菜都得多看两眼／当年论坛底下那行字，我看过无数遍／这prompt写得比很多正经摄影需求都细／吵成那样还惦记着生日，这妈嘴硬心软／问个BOM在哪还得先升级桌面版，这成本不小／换起来确实费劲，尤其这种还是家大业大的／补税公告最讽刺的是，很多公司是自己自查出来的／躺床上那会儿手机是唯一还让脑子转的事。特点：不夸人不总结，带原帖具体词，半句吐槽半句判断，口语词倒是还挺有点那会儿。禁：确实真的其实说实话这波拉满绝了太真实了值得关注。不要表情问号，只输出回复。')},
       {role:'user',content:prompt}
     ]}))
   }).then(function(r){
@@ -61,13 +61,13 @@ chrome.runtime.onConnect.addListener(function(port){
       if(!cfg.aiKey){ port.postMessage({type:'error',error:'no-key'}); return; }
       var model=xvPickModel(cfg), sent=false;
       function chunk(t){ sent=true; try{port.postMessage({type:'chunk',text:t});}catch(e){} }
-      xvAiStream(cfg,msg.prompt,model,chunk).then(function(full){
+      xvAiStream(cfg,msg.prompt,model,chunk,msg.mode).then(function(full){
         if(full&&full.trim()) port.postMessage({type:'done',text:full.trim(),model:model});
         else throw new Error('empty');
       }).catch(function(e){
         if(model!==XV_FAST_MODEL||sent){ port.postMessage({type:'error',error:String(e&&e.message||e)}); return; }
         // 快模型失败且还没出字：回退 Gemma 免费再试一次（不用 openrouter/free 随机大模型，更慢）
-        xvAiStream(cfg,msg.prompt,XV_FALLBACK_MODEL,chunk).then(function(full){
+        xvAiStream(cfg,msg.prompt,XV_FALLBACK_MODEL,chunk,msg.mode).then(function(full){
           if(full&&full.trim()) port.postMessage({type:'done',text:full.trim(),model:XV_FALLBACK_MODEL});
           else port.postMessage({type:'error',error:'empty'});
         }).catch(function(e2){ port.postMessage({type:'error',error:String(e2&&e2.message||e2)}); });

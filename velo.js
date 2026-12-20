@@ -263,6 +263,21 @@
     setTimeout(function(){document.addEventListener('click',outside);},0);
     function outside(e){ if(!p.contains(e.target)){ closePanel(); document.removeEventListener('click',outside);} }
   }
+
+  function toEnglish(anchorBtn){
+    var box=lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]');
+    var ed=box&&editableOf(box);
+    var txt=ed?(ed.innerText||'').trim():'';
+    if(!txt){ toast('先在输入框打中文'); return; }
+    if(!/[\u4e00-\u9fff]/.test(txt)){ toast('输入框里没中文'); return; }
+    anchorBtn.disabled=true; var old=anchorBtn.textContent; anchorBtn.textContent='🌐 转英文中…';
+    var port=chrome.runtime.connect({name:'xv-ai-stream'});
+    port.onMessage.addListener(function(m){
+      if(m.type==='done'){ port.disconnect(); anchorBtn.disabled=false; anchorBtn.textContent=old; insertText(m.text.trim(),true); toast('已转英文'); }
+      else if(m.type==='error'){ port.disconnect(); anchorBtn.disabled=false; anchorBtn.textContent=old; toast(m.error==='no-key'?'还没填 API Key':'转英文失败：'+m.error); }
+    });
+    port.postMessage({prompt:txt,mode:'en'});
+  }
   function closePanel(){ var p=document.getElementById('xv-panel'); if(p) p.remove(); }
   // ---- 常用 emoji：记住使用次数，常用的排前面 ----
   var EMOJIS=['🚨','𝕏','🔥','🚀','👀','💡','✅','❌','⚠️','🎉','😂','🤔','👍','🙏','💯','📌','🧵','👇','😭','🥹','🤯','💰','🆓','⏰','📈','🛠️','✨','❤️','🔖','💬','🔁','👁️'];
@@ -338,7 +353,7 @@
       ai.onclick=function(e){ e.preventDefault(); e.stopPropagation(); askAI(ai); };
       var em=document.createElement('button'); em.className='xv-abtn ghost'; em.textContent='😀 emoji';
       em.onclick=function(e){ e.preventDefault(); e.stopPropagation(); emojiPanel(em); };
-      bar.appendChild(ai); bar.appendChild(em);
+      var en=document.createElement('button'); en.className='xv-abtn ghost'; en.textContent='🌐 转英文'; en.onclick=function(e){ e.preventDefault(); e.stopPropagation(); toEnglish(en); }; bar.appendChild(ai); bar.appendChild(en); bar.appendChild(em);
       tb.parentNode.insertBefore(bar,tb);
     });
   }
