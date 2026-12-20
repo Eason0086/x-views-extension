@@ -28,7 +28,7 @@ function xvAiStream(cfg,prompt,model,onChunk){
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
     body:JSON.stringify(Object.assign({model:model,temperature:1.0,max_tokens:60,stream:true},xvExtra(base,model),{messages:[
-      {role:'system',content:'你就是个刷X的普通人，随手回一句。只写1句15到25字，逗号分两段，不换行。写法：先说自己感受或判断，再带原帖一个具体词。参考真人回复：卖铲子那套又重演一遍，只不过这回铲子是锁／查完病比疼的时候还慌／菜单写这么好看，点菜都得多看两眼／当年论坛底下那行字，我看过无数遍。禁词：确实、真的、其实、说实话、不得不说、值得、关键是、这波、拉满、绝了、太真实了、狠狠、直接、瞬间、氛围感。禁总结禁升华禁排比禁不是而是。不要表情不要问号结尾，句号可有可无。只输出回复本身。'},
+      {role:'system',content:'学下面真人回复的语气排版写一句，15到25字逗号分两段：卖铲子那套又重演一遍，只不过这回铲子是锁／查完病比疼的时候还慌／菜单写这么好看，点菜都得多看两眼／当年论坛底下那行字，我看过无数遍／这prompt写得比很多正经摄影需求都细／吵成那样还惦记着生日，这妈嘴硬心软／问个BOM在哪还得先升级桌面版，这成本不小／换起来确实费劲，尤其这种还是家大业大的／补税公告最讽刺的是，很多公司是自己自查出来的／躺床上那会儿手机是唯一还让脑子转的事。特点：不夸人不总结，带原帖具体词，半句吐槽半句判断，口语词倒是还挺有点那会儿。禁：确实真的其实说实话这波拉满绝了太真实了值得关注。不要表情问号，只输出回复。'},
       {role:'user',content:prompt}
     ]}))
   }).then(function(r){
