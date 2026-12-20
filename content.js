@@ -1,5 +1,5 @@
 (function(){
-  var cache={}, enabled=true, queue=[], busy=false, followCache={}, followSeq=0, followPending={};
+  var cache={}, enabled=true, queue=[], busy=0, followCache={}, followSeq=0, followPending={};
   // 关注状态经页面桥（page-bridge.js，主世界）查询：token 只在桥内存里，这里只收状态文字。
   window.addEventListener('message',function(e){
     if(e.source!==window) return;
@@ -142,12 +142,15 @@
     }
   }
   function pump(){
-    if(busy||!queue.length) return;
-    busy=true;
-    var job=queue.shift();
-    fetch('https://api.fxtwitter.com/status/'+job.id).then(function(r){return r.json();}).then(function(j){
-      if(j&&j.tweet&&j.tweet.views!=null){ cache[job.id]=j.tweet; job.a.dataset.tweetId=job.id; show(job.a,j.tweet); }
-    }).catch(function(){}).then(function(){ busy=false; setTimeout(pump,150); });
+    while(busy<6 && queue.length){
+      busy++;
+      var job=queue.shift();
+      (function(job){
+        fetch('https://api.fxtwitter.com/status/'+job.id).then(function(r){return r.json();}).then(function(j){
+          if(j&&j.tweet&&j.tweet.views!=null){ cache[job.id]=j.tweet; job.a.dataset.tweetId=job.id; show(job.a,j.tweet); }
+        }).catch(function(){}).then(function(){ busy--; pump(); });
+      })(job);
+    }
   }
   function scan(){
     if(!enabled) return;
