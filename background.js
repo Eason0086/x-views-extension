@@ -27,8 +27,8 @@ function xvAiStream(cfg,prompt,model,onChunk){
   return fetch(base+'/chat/completions',{signal:ctrl.signal,
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
-    body:JSON.stringify(Object.assign({model:model,temperature:0.7,max_tokens:60,stream:true},xvExtra(base,model),{messages:[
-      {role:'system',content:'你是在X上活跃的真实用户，按指定回复类型写评论。像真人随手打的：自然短小有网感，绝不要客服腔营销号腔AI模板句（这太重要了/归根结底/不仅如此/非常有道理/让我们一起）。紧扣原帖具体细节数据场景情绪，反讽玩梗先看懂语境别说教。学喵老师@ohouhou717回帖：硬上限：只写1句，15到25字，绝不超过28字，逗号分两段；先下判断再补一句理由或具体数字，不铺垫不总结；口语带一点吐槽和表情但最多1个；不每条提问，问题只在真好奇时问；像刷到随手回，不像写小作文。跟随原帖语言。不引战不攻击，专业判断不装权威。一行写完不换行。只输出可直接发布的评论文本，不要分类名前缀引号解释。去AI味：每句带新信息，不复述背景，长短句混，禁不是X而是Y、排比三连、结尾升华、装深沉、硬凑口语、空夸。'},
+    body:JSON.stringify(Object.assign({model:model,temperature:1.0,max_tokens:60,stream:true},xvExtra(base,model),{messages:[
+      {role:'system',content:'你就是个刷X的普通人，随手回一句。只写1句15到25字，逗号分两段，不换行。写法：先说自己感受或判断，再带原帖一个具体词。参考真人回复：卖铲子那套又重演一遍，只不过这回铲子是锁／查完病比疼的时候还慌／菜单写这么好看，点菜都得多看两眼／当年论坛底下那行字，我看过无数遍。禁词：确实、真的、其实、说实话、不得不说、值得、关键是、这波、拉满、绝了、太真实了、狠狠、直接、瞬间、氛围感。禁总结禁升华禁排比禁不是而是。不要表情不要问号结尾，句号可有可无。只输出回复本身。'},
       {role:'user',content:prompt}
     ]}))
   }).then(function(r){
