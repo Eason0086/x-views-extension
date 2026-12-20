@@ -313,7 +313,7 @@
         var db=document.createElement('button'); db.className='xv-tbtn xv-dlbtn'; db.textContent='⬇ 下载视频';
         db.onclick=function(e){
           e.stopPropagation(); e.preventDefault();
-          var tm=a.querySelector('time'); var tl=tm&&tm.closest('a'); var m=tl&&tl.href.match(/status\/(\d+)/); if(!m){var pm=location.pathname.match(/status\/(\d+)/); m=pm;}
+          var pm=location.pathname.match(/status\/(\d+)/); var m=pm; if(!m){var tm=a.querySelector('time'); var tl=tm&&tm.closest('a'); m=tl&&tl.href.match(/status\/(\d+)/);}
           var id=m?m[1]:'';
           if(!id){ toast('没找到帖子ID'); return; }
           db.textContent='⬇ 获取中…';
