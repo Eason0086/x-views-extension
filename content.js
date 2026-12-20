@@ -197,7 +197,7 @@
   }
   new MutationObserver(function(){ scan(); injectDownload(); }).observe(document.body,{childList:true,subtree:true});
   // 侧边栏热帖榜：进账号主页时，收集已加载帖子按热度排序
-  var panelSort='views', panelHandle='';
+  var panelSort='views', panelHandle='', panelMini=false; try{panelMini=localStorage.getItem('xvPanelMini')==='1';}catch(e){}
   function profileHandle(){
     var p=location.pathname.split('/').filter(Boolean);
     if(p.length!==1) return '';
@@ -231,11 +231,11 @@
         +'<div style="font-size:13px;line-height:1.4;"><b style="color:#00897b;">'+(i+1)+'</b> '+txt+'</div>'
         +'<div style="font-size:12px;color:#71767b;margin-top:4px;">👁 '+fmt(t.views)+' · 🔖 '+fmt(t.bookmarks)+' · ❤️ '+fmt(t.likes)+' · 💬 '+fmt(t.replies)+' · '+scoreOf(t).score+'分</div></a>';
     }).join('');
-    old.innerHTML='<div style="font-weight:800;font-size:15px;margin-bottom:8px;">🔥 @'+h+' 热帖榜</div>'
+    if(panelMini){old.style.width='auto';old.style.padding='6px 10px';old.innerHTML='<button id="xv-mini" style="background:none;border:0;color:#e7e9ea;font-weight:800;cursor:pointer;font-size:14px;">🔥 热帖榜 ▸</button>';old.querySelector('#xv-mini').onclick=function(){panelMini=false;try{localStorage.setItem('xvPanelMini','0');}catch(e){}renderPanel();};return;} old.style.width='300px';old.style.padding='12px';old.innerHTML='<div style="font-weight:800;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><span>🔥 @'+h+' 热帖榜</span><button id="xv-mini" title="缩小" style="background:#16181c;border:0;color:#e7e9ea;border-radius:999px;width:26px;height:26px;cursor:pointer;font-size:14px;">－</button></div>'
       +'<div style="display:flex;gap:6px;margin-bottom:6px;">'+tabs+'</div>'
       +(rows||'<div style="font-size:13px;color:#71767b;padding:8px 4px;">往下滚动加载帖子，榜单自动更新</div>')
       +'<div style="font-size:11px;color:#71767b;margin-top:6px;">已收集 '+posts.length+' 条，滚动加载更多</div>';
-    old.querySelectorAll('[data-sort]').forEach(function(b){ b.addEventListener('click',function(){ panelSort=b.dataset.sort; renderPanel(); }); });
+    var mb=old.querySelector('#xv-mini'); if(mb) mb.onclick=function(){panelMini=true;try{localStorage.setItem('xvPanelMini','1');}catch(e){}renderPanel();}; old.querySelectorAll('[data-sort]').forEach(function(b){ b.addEventListener('click',function(){ panelSort=b.dataset.sort; renderPanel(); }); });
   }
   setInterval(renderPanel,2000);
 })();
