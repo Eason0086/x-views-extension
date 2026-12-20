@@ -1,6 +1,6 @@
 // X流量助手后台：代理 Ask AI 与翻译请求，Key 只存本地 chrome.storage.local
 // Ask AI 默认最快小模型 Liquid LFM3-1.7B 免费（1.7B，关推理防先想后答拖慢首字），失败回退 Gemma4-26B-A4B 免费；流式输出。免费队列排队是瓶颈，换模型治不了排队。
-var XV_FAST_MODEL='liquid/lfm-3-1.7b:free';
+var XV_FAST_MODEL='google/gemma-4-26b-a4b-it:free';
 var XV_FALLBACK_MODEL='google/gemma-4-26b-a4b-it:free';
 var XV_OLD_DEFAULTS=['openrouter/free','google/gemma-4-26b-a4b-it:free'];
 function xvPickModel(cfg){
