@@ -273,7 +273,7 @@
     anchorBtn.disabled=true; var old=anchorBtn.textContent; anchorBtn.textContent='🌐 转英文中…';
     var port=chrome.runtime.connect({name:'xv-ai-stream'});
     port.onMessage.addListener(function(m){
-      if(m.type==='done'){ port.disconnect(); anchorBtn.disabled=false; anchorBtn.textContent=old; insertText(m.text.trim(),true); toast('已转英文'); }
+      if(m.type==='done'){ port.disconnect(); anchorBtn.disabled=false; anchorBtn.textContent=old; var ed2=editableOf(lastCompose||document.querySelector('[data-testid="tweetTextarea_0"]')); if(ed2){ed2.focus(); document.execCommand('selectAll',false,null); document.execCommand('delete',false,null);} setTimeout(function(){insertText(m.text.trim(),false); toast('已转英文，中文已删');},150); }
       else if(m.type==='error'){ port.disconnect(); anchorBtn.disabled=false; anchorBtn.textContent=old; toast(m.error==='no-key'?'还没填 API Key':'转英文失败：'+m.error); }
     });
     port.postMessage({prompt:txt,mode:'en'});
