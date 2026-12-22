@@ -34,7 +34,11 @@
   function formatReply(t){
     t=dedupeDouble((t||'').replace(/\s+/g,' ')).trim();
     var m=t.match(/^[^。？！.!?]+[。？！.!?]?/);
-    t=(m?m[0]:t).trim(); t=t.replace(/[，。？！.!?]+$/,''); return t.slice(0,25);
+    t=(m?m[0]:t).trim();
+    // 用户定的一句话：逗号都不带、一口气说完。提示词管不住模型，这里硬去掉所有句内标点，
+    // 免得「看着挺唬人，自己配环境…」这种逗号分两截的又漏出去。
+    t=t.replace(/[，。、；：？！,.!?;:…—·「」『』“”"'‘’()（）【】\[\]]/g,'');
+    return t.replace(/\s+/g,' ').trim().slice(0,25);
   }
   function editableOf(box){
     if(!box) return null;
