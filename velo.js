@@ -32,20 +32,9 @@
   // 长回复提行排版（强制）：超过约80字就按句切分，每1-2句换一行不留空行。
   // 旧版见任何换行就放弃，模型只带一个换行时整段不分段；现在已有3行以上才保留原样。
   function formatReply(t){
-    t=dedupeDouble((t||'').replace(/\r\n?/g,'\n'));
-    var lines=t.split('\n').map(function(s){return s.trim();}).filter(Boolean);
-    if(lines.length>=3) return lines.join('\n');
-    var flat=lines.join('');
-    if(flat.length<=80) return lines.join('\n');
-    var sents=flat.match(/[^。？！…]+[。？！…]+["」』）)]?|[^。？！…]+$/g)||[flat];
-    var paras=[],cur='';
-    sents.forEach(function(s){
-      s=s.trim(); if(!s) return;
-      if(cur&&(cur.length>=35||cur.length+s.length>70)){ paras.push(cur); cur=s; }
-      else cur+=s;
-    });
-    if(cur) paras.push(cur);
-    return paras.join('\n');
+    t=dedupeDouble((t||'').replace(/\s+/g,' ')).trim();
+    var m=t.match(/^[^。？！.!?]+[。？！.!?]?/);
+    return (m?m[0]:t).trim();
   }
   function editableOf(box){
     if(!box) return null;
