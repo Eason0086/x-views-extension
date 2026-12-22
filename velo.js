@@ -34,7 +34,7 @@
   function formatReply(t){
     t=dedupeDouble((t||'').replace(/\s+/g,' ')).trim();
     var m=t.match(/^[^。？！.!?]+[。？！.!?]?/);
-    return (m?m[0]:t).trim();
+    t=(m?m[0]:t).trim(); if(t.length>28){var c=t.indexOf('，',12); if(c>0&&c<=28) t=t.slice(0,c);} return t.slice(0,28);
   }
   function editableOf(box){
     if(!box) return null;
