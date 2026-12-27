@@ -328,12 +328,12 @@
     var scanFab=document.getElementById('xv-scan-fab');
     if(h&&!scanFab){
       scanFab=document.createElement('button');
-      scanFab.id='xv-scan-fab'; scanFab.className='xv-fab'; scanFab.style.bottom='150px';
+      scanFab.id='xv-scan-fab'; scanFab.className='xv-fab'; scanFab.style.bottom='84px'; scanFab.style.left='24px'; scanFab.style.right='auto';
       scanFab.textContent='🔍 扫主页爆款';
       scanFab.onclick=function(){ var cur=profileHandle(); if(cur) scanProfile(cur); };
       document.body.appendChild(scanFab);
     }else if(!h&&scanFab){ scanFab.remove(); }
-    else if(h&&scanFab){ scanFab.textContent='🔍 扫 @'+h+' 爆款'; }
+    else if(h&&scanFab){ scanFab.textContent='🔍 扫主页爆款'; }
   }
   chrome.storage.onChanged.addListener(function(c){ if(c[POOL_KEY]) refreshPoolState(); });
   new MutationObserver(function(){ scanTopicBtns(); }).observe(document.body,{childList:true,subtree:true});
