@@ -199,7 +199,8 @@
     menu.appendChild(item);
   }
   new MutationObserver(function(){ scan(); injectDownload(); }).observe(document.body,{childList:true,subtree:true});
-  // 侧边栏热帖榜：进账号主页时，收集已加载帖子按热度排序
+  // 侧边栏热帖榜：2026-12-27 用户要求关闭，改回 true 即恢复
+  var HOT_PANEL=false;
   var panelSort='views', panelHandle='', panelMini=false; try{panelMini=localStorage.getItem('xvPanelMini')==='1';}catch(e){}
   function profileHandle(){
     var p=location.pathname.split('/').filter(Boolean);
@@ -211,7 +212,7 @@
   function renderPanel(){
     var h=profileHandle();
     var old=document.querySelector('.xv-panel');
-    if(!h||!enabled){ if(old) old.remove(); panelHandle=''; return; }
+    if(!HOT_PANEL||!h||!enabled){ if(old) old.remove(); panelHandle=''; return; }
     var posts=Object.keys(cache).map(function(k){return cache[k];}).filter(function(t){return t.author&&t.author.screen_name&&t.author.screen_name.toLowerCase()===h.toLowerCase();});
     if(!old){
       old=document.createElement('div'); old.className='xv-panel';
